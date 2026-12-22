@@ -3,18 +3,21 @@ import 'package:uuid/uuid.dart';
 
 class SessionUtil {
   static const _uuid = Uuid();
+  static const _key = 'sessionId';
 
-  static Future<void> saveSessionId() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    String? sessionId = prefs.getString('sessionId');
-    if (sessionId == null) {
-      sessionId = _uuid.v4();
-      await prefs.setString('sessionId', sessionId);
+  static Future<String>? _sessionId;
+
+  /// The install's session id, created and stored on first use. Concurrent
+  /// first calls share one lookup, so they can't store different ids.
+  static Future<String> sessionId() => _sessionId ??= _loadOrCreate();
+
+  static Future<String> _loadOrCreate() async {
+    final prefs = await SharedPreferences.getInstance();
+    var id = prefs.getString(_key);
+    if (id == null) {
+      id = _uuid.v4();
+      await prefs.setString(_key, id);
     }
-  }
-
-  static Future<String?> getSessionId() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getString('sessionId');
+    return id;
   }
 }

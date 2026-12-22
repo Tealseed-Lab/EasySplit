@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
-import 'package:easysplit_flutter/common/widgets/buttons/circular_icon_button.dart';
-import 'package:go_router/go_router.dart';
-import 'package:easysplit_flutter/modules/sample/stores/sample_help_store.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:easysplit_flutter/common/services/log_service.dart';
-import 'package:easysplit_flutter/di/locator.dart';
+import 'package:easysplit_flutter/common/theme/app_colors.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
+import 'package:easysplit_flutter/common/widgets/buttons/circular_icon_button.dart';
+import 'package:easysplit_flutter/di/locator.dart';
+import 'package:easysplit_flutter/modules/sample/stores/sample_help_store.dart';
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 class SamplePage extends StatefulWidget {
   const SamplePage({super.key});
@@ -22,7 +23,7 @@ class _SamplePageState extends State<SamplePage> {
     if (picture != null && mounted) {
       LogService.i(
           "Navigating to /transition with image path: ${picture.path}, fromPage: sample");
-      context.push('/transition', extra: {'imagePath': picture.path});
+      RouteUtils.pushSampleScan(context, imagePath: picture.path);
     }
   }
 
@@ -46,14 +47,14 @@ class _SamplePageState extends State<SamplePage> {
                   ),
                   child: IconButton(
                     padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                    icon: CircularIconButton(
+                    icon: const CircularIconButton(
                       iconSize: 24,
                       backgroundSize: 48,
-                      backgroundColor: Theme.of(context).colorScheme.shadow,
-                      svgIconPath: 'assets/svg/close.svg',
+                      backgroundColor: AppColors.buttonGrey,
+                      svgIconPath: Assets.close,
                     ),
                     onPressed: () {
-                      context.pop();
+                      RouteUtils.pop(context);
                     },
                   ),
                 ),
@@ -79,15 +80,13 @@ class _SamplePageState extends State<SamplePage> {
                   children: [
                     Flexible(
                       child: GestureDetector(
-                        onTap: () =>
-                            onImageTap('assets/png/sample_receipt1.png'),
+                        onTap: () => onImageTap(Assets.sampleReceipt1),
                         child: Container(
                           height: 264,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(16),
                             image: const DecorationImage(
-                              image:
-                                  AssetImage('assets/png/sample_receipt1.png'),
+                              image: AssetImage(Assets.sampleReceipt1),
                               fit: BoxFit.cover,
                             ),
                           ),
@@ -97,15 +96,13 @@ class _SamplePageState extends State<SamplePage> {
                     const SizedBox(width: 8),
                     Flexible(
                       child: GestureDetector(
-                        onTap: () =>
-                            onImageTap('assets/png/sample_receipt2.png'),
+                        onTap: () => onImageTap(Assets.sampleReceipt2),
                         child: Container(
                           height: 264,
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(16),
                             image: const DecorationImage(
-                              image:
-                                  AssetImage('assets/png/sample_receipt2.png'),
+                              image: AssetImage(Assets.sampleReceipt2),
                               fit: BoxFit.cover,
                             ),
                           ),

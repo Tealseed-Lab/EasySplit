@@ -131,7 +131,8 @@ class _EditFormWidgetState extends State<EditFormWidget>
                             decimal: true),
                         inputFormatters: [
                           FilteringTextInputFormatter.allow(
-                              RegExp(r'^\d*\.?\d*')),
+                              RegExp(r'^\d*[.,]?\d*')),
+                          CommaToPeriodInputFormatter(),
                         ],
                         style: const TextStyle(
                             color: Colors.black,
@@ -191,6 +192,19 @@ class _EditFormWidgetState extends State<EditFormWidget>
           ),
         ),
       ],
+    );
+  }
+}
+
+class CommaToPeriodInputFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    final newText = newValue.text.replaceAll(',', '.');
+
+    return TextEditingValue(
+      text: newText,
+      selection: newValue.selection,
     );
   }
 }

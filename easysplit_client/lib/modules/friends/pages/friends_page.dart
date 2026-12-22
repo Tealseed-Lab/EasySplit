@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:easysplit_flutter/common/theme/app_colors.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_pages.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/navigation_button.dart';
 import 'package:easysplit_flutter/common/widgets/toasts/toast_widget.dart';
 import 'package:easysplit_flutter/di/locator.dart';
@@ -9,12 +14,7 @@ import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 class FriendsPage extends StatefulWidget {
-  final double? scrollPosition;
-
-  const FriendsPage({
-    super.key,
-    this.scrollPosition,
-  });
+  const FriendsPage({super.key});
 
   @override
   State<StatefulWidget> createState() {
@@ -28,6 +28,7 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
   final TextEditingController _nameController = TextEditingController();
   final double deleteButtonWidth = 83.0;
   OverlayEntry? _overlayEntry;
+  Timer? _toastTimer;
 
   @override
   void initState() {
@@ -66,10 +67,14 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
     _overlayEntry = _createOverlayEntry(message);
     Overlay.of(context).insert(_overlayEntry!);
 
-    Future.delayed(const Duration(seconds: 1), () {
-      _overlayEntry?.remove();
-      _overlayEntry = null;
-    });
+    // A new toast restarts the timer, so it is shown for the full second.
+    _toastTimer?.cancel();
+    _toastTimer = Timer(const Duration(seconds: 1), _hideToast);
+  }
+
+  void _hideToast() {
+    _overlayEntry?.remove();
+    _overlayEntry = null;
   }
 
   OverlayEntry _createOverlayEntry(String message) {
@@ -89,6 +94,8 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    _toastTimer?.cancel();
+    _hideToast();
     _friendStore.resetCurrentlySwipedFriendId();
     _nameController.dispose();
     _focusNode.dispose();
@@ -110,11 +117,12 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               NavigationButton(
-                pageName: widget.scrollPosition != null ? 'bill' : 'home',
-                svgIconPath: 'assets/svg/arrow-left.svg',
-                extra: widget.scrollPosition != null
-                    ? {'scrollPosition': widget.scrollPosition}
-                    : null,
+                // Pushed over the bill: pop back to it. Opened from home:
+                // go home.
+                onNavigate: () =>
+                    RouteUtils.back(context, fallback: RoutePage.home),
+                handlesSystemBack: true,
+                svgIconPath: Assets.arrowLeft,
               ),
               Container(
                 height: 54,
@@ -149,7 +157,7 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
                             decoration: const InputDecoration(
                               hintText: addFriendHint,
                               hintStyle: TextStyle(
-                                color: Color.fromRGBO(60, 60, 67, 0.3),
+                                color: AppColors.labelTertiary,
                                 fontSize: 16,
                                 fontWeight: FontWeight.w400,
                               ),
@@ -173,6 +181,8 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
               Observer(
                 builder: (_) {
                   final friends = _friendStore.friends.toList();
+                  // Read here (tracked); the item builder runs during layout.
+                  final swipedFriendId = _friendStore.currentlySwipedFriendId;
 
                   return Flexible(
                     child: ClipRRect(
@@ -187,15 +197,13 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
                               itemCount: friends.length,
                               itemBuilder: (context, index) {
                                 final friend = friends[index];
-                                final isSwiped =
-                                    _friendStore.currentlySwipedFriendId ==
-                                        friend.id;
+                                final isSwiped = swipedFriendId == friend.id;
 
                                 return Column(
                                   children: [
                                     if (index > 0)
                                       const Divider(
-                                        color: Color.fromRGBO(60, 60, 67, 0.1),
+                                        color: AppColors.separator,
                                         height: 1,
                                         indent: 16,
                                         endIndent: 16,
@@ -217,7 +225,7 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
                                                   color: Colors.red,
                                                   alignment: Alignment.center,
                                                   child: const Text(
-                                                    'Delete',
+                                                    deleteText,
                                                     style: TextStyle(
                                                       fontSize: 16,
                                                       color: Colors.white,
@@ -250,21 +258,19 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
                                                       null);
                                             }
                                           },
-                                          child: Observer(
-                                            builder: (_) => AnimatedContainer(
-                                              duration: const Duration(
-                                                  milliseconds: 200),
-                                              transform:
-                                                  Matrix4.translationValues(
-                                                isSwiped
-                                                    ? -deleteButtonWidth
-                                                    : 0,
-                                                0,
-                                                0,
-                                              ),
-                                              decoration: const BoxDecoration(
-                                                color: Colors.white,
-                                              ),
+                                          child: AnimatedContainer(
+                                            duration: const Duration(
+                                                milliseconds: 200),
+                                            transform:
+                                                Matrix4.translationValues(
+                                              isSwiped ? -deleteButtonWidth : 0,
+                                              0,
+                                              0,
+                                            ),
+                                            // A Material (not a decorated box) so
+                                            // the tile's tap ripple is visible.
+                                            child: Material(
+                                              color: Colors.white,
                                               child: ListTile(
                                                 onTap: () async {
                                                   final success =
@@ -281,17 +287,14 @@ class _FriendsPageState extends State<FriendsPage> with WidgetsBindingObserver {
                                                   color: friend.color,
                                                 ),
                                                 title: Text(friend.name),
-                                                trailing: Observer(
-                                                  builder: (_) {
-                                                    return SvgPicture.asset(
-                                                      friend.isSelected
-                                                          ? 'assets/svg/checkbox-checked.svg'
-                                                          : 'assets/svg/checkbox-unchecked.svg',
-                                                      width: 22,
-                                                      height: 22,
-                                                      fit: BoxFit.cover,
-                                                    );
-                                                  },
+                                                trailing: SvgPicture.asset(
+                                                  friend.isSelected
+                                                      ? Assets.checkboxChecked
+                                                      : Assets
+                                                          .checkboxUnchecked,
+                                                  width: 22,
+                                                  height: 22,
+                                                  fit: BoxFit.cover,
                                                 ),
                                               ),
                                             ),

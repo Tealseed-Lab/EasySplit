@@ -37,15 +37,15 @@ class LocalGuideRepository extends GuideRepository {
 
   @override
   Stream<GuideState> get homeGuideState =>
-      _homeGuideStatusStreamController.asBroadcastStream();
+      _homeGuideStatusStreamController.stream;
 
   @override
   Stream<GuideState> get splitGuideState =>
-      _splitGuideStatusStreamController.asBroadcastStream();
+      _splitGuideStatusStreamController.stream;
 
   @override
   Stream<bool> get sampleHelpDismissed =>
-      _sampleHelpDismissedStreamController.asBroadcastStream();
+      _sampleHelpDismissedStreamController.stream;
 
   @override
   Future<void> setHomeGuideViewed() async {

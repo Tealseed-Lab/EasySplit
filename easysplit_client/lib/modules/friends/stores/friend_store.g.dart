@@ -24,52 +24,58 @@ mixin _$FriendStore on FriendStoreBase, Store {
               name: 'FriendStoreBase.friendsCount'))
           .value;
 
-  late final _$friendsAtom =
-      Atom(name: 'FriendStoreBase.friends', context: context);
+  late final _$_friendsAtom =
+      Atom(name: 'FriendStoreBase._friends', context: context);
 
-  @override
   ObservableList<Friend> get friends {
-    _$friendsAtom.reportRead();
-    return super.friends;
+    _$_friendsAtom.reportRead();
+    return super._friends;
   }
 
   @override
-  set friends(ObservableList<Friend> value) {
-    _$friendsAtom.reportWrite(value, super.friends, () {
-      super.friends = value;
+  ObservableList<Friend> get _friends => friends;
+
+  @override
+  set _friends(ObservableList<Friend> value) {
+    _$_friendsAtom.reportWrite(value, super._friends, () {
+      super._friends = value;
     });
   }
 
-  late final _$currentlySwipedFriendIdAtom =
-      Atom(name: 'FriendStoreBase.currentlySwipedFriendId', context: context);
+  late final _$_currentlySwipedFriendIdAtom =
+      Atom(name: 'FriendStoreBase._currentlySwipedFriendId', context: context);
 
-  @override
   int? get currentlySwipedFriendId {
-    _$currentlySwipedFriendIdAtom.reportRead();
-    return super.currentlySwipedFriendId;
+    _$_currentlySwipedFriendIdAtom.reportRead();
+    return super._currentlySwipedFriendId;
   }
 
   @override
-  set currentlySwipedFriendId(int? value) {
-    _$currentlySwipedFriendIdAtom
-        .reportWrite(value, super.currentlySwipedFriendId, () {
-      super.currentlySwipedFriendId = value;
+  int? get _currentlySwipedFriendId => currentlySwipedFriendId;
+
+  @override
+  set _currentlySwipedFriendId(int? value) {
+    _$_currentlySwipedFriendIdAtom
+        .reportWrite(value, super._currentlySwipedFriendId, () {
+      super._currentlySwipedFriendId = value;
     });
   }
 
-  late final _$nameInputAtom =
-      Atom(name: 'FriendStoreBase.nameInput', context: context);
+  late final _$_nameInputAtom =
+      Atom(name: 'FriendStoreBase._nameInput', context: context);
 
-  @override
   String get nameInput {
-    _$nameInputAtom.reportRead();
-    return super.nameInput;
+    _$_nameInputAtom.reportRead();
+    return super._nameInput;
   }
 
   @override
-  set nameInput(String value) {
-    _$nameInputAtom.reportWrite(value, super.nameInput, () {
-      super.nameInput = value;
+  String get _nameInput => nameInput;
+
+  @override
+  set _nameInput(String value) {
+    _$_nameInputAtom.reportWrite(value, super._nameInput, () {
+      super._nameInput = value;
     });
   }
 
@@ -144,9 +150,6 @@ mixin _$FriendStore on FriendStoreBase, Store {
   @override
   String toString() {
     return '''
-friends: ${friends},
-currentlySwipedFriendId: ${currentlySwipedFriendId},
-nameInput: ${nameInput},
 selectedFriendsCount: ${selectedFriendsCount},
 friendsCount: ${friendsCount}
     ''';

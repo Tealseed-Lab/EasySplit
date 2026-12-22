@@ -1,6 +1,7 @@
 package services
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -53,13 +54,13 @@ func NewS3Service() *S3Service {
 	}
 }
 
-func (s *S3Service) UploadImage(img io.Reader, path string, format string) (string, error) {
+func (s *S3Service) UploadImage(ctx context.Context, img io.Reader, path string, format string) (string, error) {
 	startTime := time.Now()
 
 	contentType := "image/jpeg"
 	dest := path + uuid.New().String() + ".jpeg"
 
-	output, err := s.Uploader.Upload(&s3manager.UploadInput{
+	output, err := s.Uploader.UploadWithContext(ctx, &s3manager.UploadInput{
 		Bucket:             aws.String(s.BucketName),
 		Key:                aws.String(dest),
 		Body:               img,

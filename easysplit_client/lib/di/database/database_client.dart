@@ -52,8 +52,11 @@ class SqliteDatabaseClient extends DatabaseClient {
     return db;
   }
 
-  void _onUpgrade(Database db, int oldVersion, int newVersion) async {
+  // Returns a Future so openDatabase waits for the migration to commit.
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     final batch = db.batch();
+    // `else if` on purpose: HistoryTable.create() already has the v3
+    // location column, so a v1 database must not also ALTER it in.
     if (oldVersion < 2) {
       batch.execute(HistoryTable.create());
       LogService.i('History table created during upgrade.');
@@ -67,7 +70,7 @@ class SqliteDatabaseClient extends DatabaseClient {
 
   @override
   Future<void> clearDatabase() async {
-    _database?.close();
+    await _database?.close();
     _database = null;
     final path = await databasePath();
     await deleteDatabase(path);

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:app_settings/app_settings.dart';
@@ -7,22 +6,25 @@ import 'package:easysplit_flutter/common/services/interfaces/image_service.dart'
 import 'package:easysplit_flutter/common/services/log_service.dart';
 import 'package:easysplit_flutter/common/services/shake_detector_service.dart';
 import 'package:easysplit_flutter/common/stores/guide_store.dart';
+import 'package:easysplit_flutter/common/theme/app_colors.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/env/env.dart';
 import 'package:easysplit_flutter/common/utils/logs/log_utils.dart';
+import 'package:easysplit_flutter/common/utils/route/route_pages.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/common/widgets/alerts/double_check_bottom_sheet.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/circular_icon_button.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/navigation_button.dart';
 import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/receipt_store.dart';
 import 'package:easysplit_flutter/modules/friends/stores/friend_store.dart';
-import 'package:easysplit_flutter/modules/friends/widgets/color_circle.dart';
 import 'package:easysplit_flutter/modules/home/stores/history_store.dart';
-import 'package:easysplit_flutter/modules/sample/widgets/sample_help_card.dart';
+import 'package:easysplit_flutter/modules/home/widgets/history_friends_row.dart';
 import 'package:easysplit_flutter/modules/images/stores/image_store.dart';
+import 'package:easysplit_flutter/modules/sample/widgets/sample_help_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -59,7 +61,8 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _onShake() async {
     try {
-      final logFile = await LogService.packetLogFiles();
+      final logFile =
+          await LogService.packetLogFiles(password: Env.developerPassword);
       if (logFile != null && mounted) {
         showShareDialog(context, File(logFile));
       }
@@ -69,6 +72,13 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _checkGalleryPermission() async {
+    // Android hands the app the one photo picked in the system chooser, with
+    // no permission; the app does not declare READ_MEDIA_IMAGES (Play policy),
+    // so asking for Permission.photos there would always come back denied.
+    if (Platform.isAndroid) {
+      await _uploadImageFromSource(ReceiptImageSource.gallery);
+      return;
+    }
     var galleryStatus = await Permission.photos.status;
     if (galleryStatus.isDenied) {
       galleryStatus = await Permission.photos.request();
@@ -91,8 +101,7 @@ class _HomePageState extends State<HomePage> {
       if (file != null && mounted) {
         LogService.i(
             "Navigating to /transition with image path: ${file.path}, fromPage: home");
-        context.go('/transition',
-            extra: {'imagePath': file.path, 'fromPage': 'home'});
+        RouteUtils.toScan(context, imagePath: file.path, from: RoutePage.home);
       }
     } catch (e) {
       LogService.e("Error uploading image from source: $e");
@@ -126,10 +135,10 @@ class _HomePageState extends State<HomePage> {
                 Align(
                   alignment: Alignment.topRight,
                   child: NavigationButton(
-                    pageName: 'settings',
-                    svgIconPath: 'assets/svg/settings.svg',
+                    onNavigate: () => RouteUtils.toSettings(context),
+                    svgIconPath: Assets.settings,
                     backgroundColor: Theme.of(context).colorScheme.surface,
-                    iconBackgroundColor: Theme.of(context).colorScheme.shadow,
+                    iconBackgroundColor: AppColors.buttonGrey,
                   ),
                 ),
                 Observer(
@@ -139,13 +148,14 @@ class _HomePageState extends State<HomePage> {
                       onTap:
                           lastHistory != null && lastHistory.deletedAt == null
                               ? () {
-                                  context.go('/shareBill', extra: lastHistory);
+                                  RouteUtils.toShareBill(context,
+                                      history: lastHistory);
                                 }
                               : null,
                       child: Container(
                         padding: const EdgeInsets.all(16.0),
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.shadow,
+                          color: AppColors.buttonGrey,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Column(
@@ -192,69 +202,13 @@ class _HomePageState extends State<HomePage> {
                                         style: const TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w400,
-                                          color: Color.fromRGBO(0, 0, 0, 0.5),
+                                          color: AppColors.textSecondary,
                                         ),
                                       ),
                                       const SizedBox(height: 8),
-                                      Row(
-                                        children: [
-                                          for (int i = 0;
-                                              i <
-                                                  (json.decode(lastHistory
-                                                          .friendsList) as List)
-                                                      .length;
-                                              i++)
-                                            if (i <
-                                                7) // Show the first 7 friends
-                                              Padding(
-                                                padding: const EdgeInsets.only(
-                                                    right: 4.0),
-                                                child: ColorCircle(
-                                                  size: 24,
-                                                  text: (json.decode(lastHistory
-                                                              .friendsList)[i]
-                                                          ['name'] as String)
-                                                      .substring(0, 1),
-                                                  color: Color(int.parse(
-                                                      json.decode(lastHistory
-                                                              .friendsList)[i]
-                                                          ['color'],
-                                                      radix: 16)),
-                                                  fontSize: 12,
-                                                ),
-                                              ),
-                                          if ((json.decode(lastHistory
-                                                      .friendsList) as List)
-                                                  .length ==
-                                              8)
-                                            ColorCircle(
-                                              size: 24,
-                                              text: (json.decode(lastHistory
-                                                          .friendsList)[7]
-                                                      ['name'] as String)
-                                                  .substring(0, 1),
-                                              color: Color(int.parse(
-                                                  json.decode(lastHistory
-                                                      .friendsList)[7]['color'],
-                                                  radix: 16)),
-                                              fontSize: 12,
-                                            )
-                                          else if ((json.decode(lastHistory
-                                                      .friendsList) as List)
-                                                  .length >
-                                              8)
-                                            ColorCircle(
-                                              size: 24,
-                                              text:
-                                                  '+${(json.decode(lastHistory.friendsList) as List).length - 7}',
-                                              color: const Color.fromRGBO(
-                                                  255, 255, 255, 1),
-                                              fontSize: 12,
-                                              textColor: Colors.black,
-                                              textWeight: FontWeight.w400,
-                                            ),
-                                        ],
-                                      )
+                                      HistoryFriendsRow(
+                                          friendsListJson:
+                                              lastHistory.friendsList)
                                     ],
                                   ),
                                 ],
@@ -267,7 +221,7 @@ class _HomePageState extends State<HomePage> {
                                   child: Column(
                                     children: [
                                       SvgPicture.asset(
-                                        'assets/svg/empty_history.svg',
+                                        Assets.emptyHistory,
                                         width: 48,
                                         height: 48,
                                       ),
@@ -292,14 +246,14 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 16),
                 GestureDetector(
                   onTap: () {
-                    context.go('/friends');
+                    RouteUtils.toFriends(context);
                   },
                   child: Container(
                     height: 56,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 16.0, vertical: 8.0),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.shadow,
+                      color: AppColors.buttonGrey,
                       borderRadius: BorderRadius.circular(16),
                     ),
                     child: Align(
@@ -319,13 +273,13 @@ class _HomePageState extends State<HomePage> {
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w400,
-                                color: Color.fromRGBO(0, 0, 0, 0.5),
+                                color: AppColors.textSecondary,
                               ),
                             ),
                           ),
                           const SizedBox(width: 2),
                           SvgPicture.asset(
-                            'assets/svg/chevron_right.svg',
+                            Assets.chevronRight,
                             width: 24,
                             height: 24,
                           ),
@@ -362,7 +316,7 @@ class _HomePageState extends State<HomePage> {
                                     icon: CircularIconButton(
                                       iconSize: 24,
                                       backgroundSize: 55,
-                                      svgIconPath: 'assets/svg/edit.svg',
+                                      svgIconPath: Assets.edit,
                                       backgroundColor: Theme.of(context)
                                           .colorScheme
                                           .secondary,
@@ -373,7 +327,7 @@ class _HomePageState extends State<HomePage> {
                                         _guideStore.setHomeGuideViewed();
                                       }
                                       _receiptStore.setEmptyReceiptData();
-                                      context.go('/bill');
+                                      RouteUtils.toBill(context);
                                     },
                                   ),
                                 ],
@@ -384,7 +338,7 @@ class _HomePageState extends State<HomePage> {
                                 icon: CircularIconButton(
                                   iconSize: 60,
                                   backgroundSize: 96,
-                                  svgIconPath: 'assets/svg/scan.svg',
+                                  svgIconPath: Assets.scan,
                                   backgroundColor:
                                       Theme.of(context).colorScheme.secondary,
                                 ),
@@ -393,7 +347,7 @@ class _HomePageState extends State<HomePage> {
                                       GuideState.notViewed) {
                                     _guideStore.setHomeGuideViewed();
                                   }
-                                  context.go('/camera');
+                                  RouteUtils.toCamera(context);
                                 },
                               ),
                               const SizedBox(width: 40),
@@ -405,7 +359,7 @@ class _HomePageState extends State<HomePage> {
                                     icon: CircularIconButton(
                                       iconSize: 24,
                                       backgroundSize: 55,
-                                      svgIconPath: 'assets/svg/picture.svg',
+                                      svgIconPath: Assets.picture,
                                       backgroundColor: Theme.of(context)
                                           .colorScheme
                                           .secondary,
@@ -440,7 +394,7 @@ class _HomePageState extends State<HomePage> {
                   child: Padding(
                     padding: const EdgeInsets.all(16.0),
                     child: SvgPicture.asset(
-                      'assets/svg/guide_home.svg',
+                      Assets.guideHome,
                       width: MediaQuery.of(context).size.width - 60,
                     ),
                   ),

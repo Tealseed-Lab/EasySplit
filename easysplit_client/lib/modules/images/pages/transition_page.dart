@@ -1,7 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:easysplit_flutter/common/services/log_service.dart';
+import 'package:easysplit_flutter/common/theme/app_colors.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_pages.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
+import 'package:easysplit_flutter/common/widgets/buttons/circular_icon_button.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/navigation_button.dart';
 import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/receipt_store.dart';
@@ -10,15 +15,17 @@ import 'package:easysplit_flutter/modules/images/stores/process_store.dart';
 import 'package:easysplit_flutter/modules/images/widgets/animated_waiting_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
-import 'package:easysplit_flutter/common/widgets/buttons/circular_icon_button.dart';
 
 class TransitioningPage extends StatefulWidget {
   final String imagePath;
-  final String? fromPage;
 
-  const TransitioningPage({super.key, required this.imagePath, this.fromPage});
+  /// Where the back button returns to; null for sample scans, which were
+  /// pushed and pop back to the sample page.
+  final RoutePage fromPage;
+
+  const TransitioningPage(
+      {super.key, required this.imagePath, required this.fromPage});
 
   @override
   State<StatefulWidget> createState() {
@@ -33,6 +40,7 @@ class _TransitioningPageState extends State<TransitioningPage>
   final ProcessStore _processStore = ProcessStore();
   final ImageStore _imageStore = locator<ImageStore>();
   final ReceiptStore _receiptStore = locator<ReceiptStore>();
+  late final Timer _scanBarTimer;
 
   @override
   void initState() {
@@ -42,7 +50,7 @@ class _TransitioningPageState extends State<TransitioningPage>
           ..repeat(reverse: true);
     _animation = Tween<double>(begin: 0.2, end: 0.8).animate(_controller);
     _uploadImage();
-    Future.delayed(const Duration(seconds: 4), () {
+    _scanBarTimer = Timer(const Duration(seconds: 4), () {
       _processStore.setShowAnimationBar(false);
     });
   }
@@ -54,38 +62,39 @@ class _TransitioningPageState extends State<TransitioningPage>
       if (!mounted) return;
       if (success) {
         LogService.i("Uploading image succeeded. Navigating to /bill.");
-        _navigateToNextPage('/bill');
+        _stopScanAnimation();
+        RouteUtils.toBill(context);
       } else {
         if (_imageStore.noTextDetected) {
           LogService.i("No text detected. Navigating to /no-text-error.");
-          _navigateToErrorPage('/no-text-error');
+          _toErrorPage(RouteUtils.toNoTextError);
         } else {
           LogService.e("Uploading image failed. Navigating to /network-error.");
-          _navigateToErrorPage('/network-error');
+          _toErrorPage(RouteUtils.toNetworkError);
         }
       }
     } catch (e) {
       LogService.e("Error uploading image: $e. Navigating to /network-error.");
       if (mounted) {
-        _navigateToErrorPage('/network-error');
+        _toErrorPage(RouteUtils.toNetworkError);
       }
     }
   }
 
-  void _navigateToNextPage(String route) {
-    _controller.stop();
-    context.go(route);
-  }
+  void _stopScanAnimation() => _controller.stop();
 
-  void _navigateToErrorPage(String route) {
-    _controller.stop();
+  void _toErrorPage(
+      void Function(BuildContext context,
+              {required String imagePath, required RoutePage from})
+          navigate) {
+    _stopScanAnimation();
     _receiptStore.setEmptyReceiptData();
-    context.go(route,
-        extra: {'imagePath': widget.imagePath, 'fromPage': widget.fromPage});
+    navigate(context, imagePath: widget.imagePath, from: widget.fromPage);
   }
 
   @override
   void dispose() {
+    _scanBarTimer.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -142,7 +151,7 @@ class _TransitioningPageState extends State<TransitioningPage>
                                       BoxShadow(
                                         color: Theme.of(context)
                                             .primaryColor
-                                            .withOpacity(0.5),
+                                            .withValues(alpha: 0.5),
                                         spreadRadius: 40,
                                         blurRadius: 100,
                                         offset: const Offset(0, -40),
@@ -159,25 +168,23 @@ class _TransitioningPageState extends State<TransitioningPage>
                     ),
                     Observer(
                       builder: (_) {
-                        if (!_processStore.showAnimationBar &&
-                            !_processStore.showConnectionError &&
-                            !_processStore.noTextDetected) {
+                        if (!_processStore.showAnimationBar) {
                           return Positioned.fill(
                             child: Container(
-                              color: Colors.black.withOpacity(0.6),
+                              color: Colors.black.withValues(alpha: 0.6),
                               child: Column(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Lottie.asset(
-                                    'assets/animations/processing.json',
+                                    Assets.processing,
                                     width: 90,
                                     height: 90,
                                     fit: BoxFit.cover,
                                   ),
                                   const SizedBox(height: 8),
-                                  AnimatedWaitingText(
+                                  const AnimatedWaitingText(
                                     baseTexts: processingTexts,
-                                    textStyle: const TextStyle(
+                                    textStyle: TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 16,
@@ -196,24 +203,26 @@ class _TransitioningPageState extends State<TransitioningPage>
               ),
             ),
           ),
-          widget.fromPage != null
+          widget.fromPage != RoutePage.sample
               ? Container(
                   padding: const EdgeInsets.all(16.0),
                   child: NavigationButton(
-                    pageName: widget.fromPage!,
+                    onNavigate: () =>
+                        RouteUtils.toScanOrigin(context, widget.fromPage),
+                    handlesSystemBack: true,
                     backgroundColor: Colors.transparent,
                   ),
                 )
               : IconButton(
                   padding: const EdgeInsets.only(top: 56, left: 16),
-                  icon: CircularIconButton(
+                  icon: const CircularIconButton(
                     iconSize: 24,
                     backgroundSize: 48,
-                    backgroundColor: Theme.of(context).colorScheme.shadow,
-                    svgIconPath: 'assets/svg/arrow-left.svg',
+                    backgroundColor: AppColors.buttonGrey,
+                    svgIconPath: Assets.arrowLeft,
                   ),
                   onPressed: () {
-                    context.pop();
+                    RouteUtils.pop(context);
                   },
                 ),
         ],

@@ -13,26 +13,26 @@ class CameraStore = CameraStoreBase with _$CameraStore;
 abstract class CameraStoreBase with Store {
   final ImageService _imageService;
 
-  @observable
-  List<CameraDescription> cameras = [];
+  @readonly
+  List<CameraDescription> _cameras = [];
 
-  @observable
-  CameraController? controller;
+  @readonly
+  CameraController? _controller;
 
-  @observable
-  bool isCameraAvailable = true;
+  @readonly
+  bool _isCameraAvailable = true;
 
-  @observable
-  bool isCheckingPermissions = true;
+  @readonly
+  bool _isCheckingPermissions = true;
 
-  @observable
-  bool isControllerDisposed = true;
+  @readonly
+  bool _isControllerDisposed = true;
 
-  @observable
-  bool isPermissionDenied = false;
+  @readonly
+  bool _isPermissionDenied = false;
 
-  @observable
-  bool firstTimeInitialized = false;
+  @readonly
+  bool _firstTimeInitialized = false;
 
   CameraStoreBase(
     this._imageService,
@@ -40,7 +40,7 @@ abstract class CameraStoreBase with Store {
 
   @action
   Future<void> checkPermissionsAndInitializeCamera({bool init = false}) async {
-    isCheckingPermissions = true;
+    _isCheckingPermissions = true;
     LogService.i("Checking camera permissions...");
 
     var cameraStatus = await Permission.camera.status;
@@ -52,57 +52,57 @@ abstract class CameraStoreBase with Store {
     if (cameraStatus.isGranted) {
       await initializeCamera();
     } else {
-      isCameraAvailable = false;
-      isPermissionDenied = true;
+      _isCameraAvailable = false;
+      _isPermissionDenied = true;
     }
 
-    firstTimeInitialized = true;
-    isCheckingPermissions = false;
+    _firstTimeInitialized = true;
+    _isCheckingPermissions = false;
   }
 
   @action
   Future<void> initializeCamera() async {
     try {
       LogService.i("Initializing camera...");
-      cameras = await availableCameras();
-      LogService.i("Number of available cameras: ${cameras.length}");
-      if (cameras.isNotEmpty) {
-        controller = CameraController(cameras[0], ResolutionPreset.ultraHigh,
+      _cameras = await availableCameras();
+      LogService.i("Number of available cameras: ${_cameras.length}");
+      if (_cameras.isNotEmpty) {
+        _controller = CameraController(_cameras[0], ResolutionPreset.ultraHigh,
             enableAudio: false);
 
-        await controller?.initialize();
-        if (controller != null && controller!.value.isInitialized) {
-          isControllerDisposed = false;
-          isCameraAvailable = true;
-          isPermissionDenied = false;
+        await _controller?.initialize();
+        if (_controller != null && _controller!.value.isInitialized) {
+          _isControllerDisposed = false;
+          _isCameraAvailable = true;
+          _isPermissionDenied = false;
         } else {
-          isCameraAvailable = false;
+          _isCameraAvailable = false;
         }
       } else {
-        isCameraAvailable = false;
+        _isCameraAvailable = false;
       }
     } catch (e) {
       LogService.e("Error initializing camera: $e");
-      isCameraAvailable = false;
+      _isCameraAvailable = false;
     }
   }
 
   @action
   Future<void> disposeController() async {
-    if (controller != null && !isControllerDisposed) {
+    if (_controller != null && !_isControllerDisposed) {
       LogService.i("Disposing camera controller...");
-      await controller?.dispose();
-      isControllerDisposed = true;
+      await _controller?.dispose();
+      _isControllerDisposed = true;
     }
   }
 
   @action
   Future<XFile?> capturePhoto() async {
-    if (controller != null &&
-        controller!.value.isInitialized &&
-        !isControllerDisposed) {
+    if (_controller != null &&
+        _controller!.value.isInitialized &&
+        !_isControllerDisposed) {
       try {
-        final XFile picture = await controller!.takePicture();
+        final XFile picture = await _controller!.takePicture();
         LogService.i("Picture captured: ${picture.path}");
         final compressedFile =
             await _imageService.compressAndCorrectOrientation(picture);

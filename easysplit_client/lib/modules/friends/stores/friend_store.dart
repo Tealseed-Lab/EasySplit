@@ -21,28 +21,28 @@ abstract class FriendStoreBase with Store {
     loadFriends();
   }
 
-  @observable
-  ObservableList<Friend> friends = ObservableList<Friend>();
+  @readonly
+  ObservableList<Friend> _friends = ObservableList<Friend>();
 
-  @observable
-  int? currentlySwipedFriendId;
+  @readonly
+  int? _currentlySwipedFriendId;
 
-  @observable
-  String nameInput = '';
+  @readonly
+  String _nameInput = '';
 
   @computed
   int get selectedFriendsCount =>
-      friends.where((friend) => friend.isSelected).length;
+      _friends.where((friend) => friend.isSelected).length;
 
   @computed
-  int get friendsCount => friends.length;
+  int get friendsCount => _friends.length;
 
   @action
   Future<void> loadFriends() async {
     try {
       LogService.i('Loading friends');
       final loadedFriends = await _friendsRepository.getFriends();
-      friends = ObservableList.of(loadedFriends);
+      _friends = ObservableList.of(loadedFriends);
     } catch (e) {
       LogService.e('Failed to load friends: $e');
     }
@@ -50,7 +50,7 @@ abstract class FriendStoreBase with Store {
 
   @action
   void setNameInput(String input) {
-    nameInput = input;
+    _nameInput = input;
   }
 
   @action
@@ -62,7 +62,7 @@ abstract class FriendStoreBase with Store {
     final newFriendData = {
       'id': 0, // placeholder
       'name': name,
-      'color': color.value.toRadixString(16),
+      'color': color.toARGB32().toRadixString(16),
       'created_at': currentTime,
       'is_selected': isSelected ? 1 : 0,
     };
@@ -75,15 +75,15 @@ abstract class FriendStoreBase with Store {
       createdAt: currentTime,
       isSelected: isSelected,
     );
-    friends.insert(0, newFriend);
+    _friends.insert(0, newFriend);
     resetCurrentlySwipedFriendId();
-    nameInput = '';
+    _nameInput = '';
   }
 
   @action
   Future<void> removeFriend(int id) async {
     LogService.i('Removing friend $id');
-    friends = ObservableList.of(friends.where((friend) => friend.id != id));
+    _friends = ObservableList.of(_friends.where((friend) => friend.id != id));
     await _friendsRepository.removeFriend(id);
   }
 
@@ -95,9 +95,10 @@ abstract class FriendStoreBase with Store {
 
     if (friend != null) {
       if (selectedFriendsCount < maximumSelectedFriends || friend.isSelected) {
-        friend.isSelected = !friend.isSelected;
-        friends = ObservableList.of(friends);
-        await _friendsRepository.updateFriend(friend);
+        // Replace the element (Friend is immutable) so observers update.
+        final updated = friend.copyWith(isSelected: !friend.isSelected);
+        _friends[_friends.indexOf(friend)] = updated;
+        await _friendsRepository.updateFriend(updated);
         return true;
       }
     }
@@ -106,13 +107,12 @@ abstract class FriendStoreBase with Store {
 
   @action
   void setCurrentlySwipedFriendId(int? id) {
-    currentlySwipedFriendId = id;
-    friends = ObservableList.of(friends);
+    _currentlySwipedFriendId = id;
   }
 
   Friend? getFriendById(int id) {
     try {
-      return friends.firstWhere((friend) => friend.id == id);
+      return _friends.firstWhere((friend) => friend.id == id);
     } catch (e) {
       LogService.e('Friend not found: $id');
       return null;
@@ -121,14 +121,14 @@ abstract class FriendStoreBase with Store {
 
   @action
   void resetCurrentlySwipedFriendId() {
-    currentlySwipedFriendId = null;
+    _currentlySwipedFriendId = null;
   }
 
   Color get nextFriendColor {
-    final usedColors = friends.map((friend) => friend.color).toSet();
-    return firendColorList.firstWhere(
+    final usedColors = _friends.map((friend) => friend.color).toSet();
+    return friendColors.firstWhere(
       (color) => !usedColors.contains(color),
-      orElse: () => firendColorList[0],
+      orElse: () => friendColors[0],
     );
   }
 }

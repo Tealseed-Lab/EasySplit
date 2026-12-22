@@ -1,9 +1,13 @@
+import 'dart:async';
+
+import 'package:easysplit_flutter/common/models/receipt/receipt_charge.dart';
+import 'package:easysplit_flutter/common/models/receipt/receipt_item.dart';
 import 'package:easysplit_flutter/common/services/log_service.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/friends/stores/friend_store.dart';
 import 'package:easysplit_flutter/modules/friends/utils/friend_with_bill_utils.dart';
 import 'package:flutter/material.dart';
-import 'package:get_it/get_it.dart';
 import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
 
@@ -13,59 +17,62 @@ part 'receipt_store.g.dart';
 class ReceiptStore = ReceiptStoreBase with _$ReceiptStore;
 
 abstract class ReceiptStoreBase with Store {
-  FriendStore get _friendStore => GetIt.instance<FriendStore>();
+  // Looked up lazily, not injected: FriendStore loads friends from the
+  // database when created, and this eager singleton is created before the
+  // database is opened (see initializeDependencies).
+  FriendStore get _friendStore => locator<FriendStore>();
 
-  @observable
-  ObservableList<Map<String, dynamic>> items =
-      ObservableList<Map<String, dynamic>>();
+  @readonly
+  ObservableList<ReceiptItem> _items = ObservableList<ReceiptItem>();
 
-  @observable
-  ObservableList<Map<String, dynamic>> additionalCharges =
-      ObservableList<Map<String, dynamic>>();
+  @readonly
+  ObservableList<ReceiptCharge> _additionalCharges =
+      ObservableList<ReceiptCharge>();
 
-  @observable
-  ObservableList<Map<String, dynamic>> additionalDiscounts =
-      ObservableList<Map<String, dynamic>>();
+  /// Amounts are negative.
+  @readonly
+  ObservableList<ReceiptCharge> _additionalDiscounts =
+      ObservableList<ReceiptCharge>();
 
-  @observable
-  num total = 0.0;
+  @readonly
+  num _total = 0.0;
 
-  @observable
-  num oldTotal = 0.0;
+  @readonly
+  num _oldTotal = 0.0;
 
-  @observable
-  String? receiptLink;
+  @readonly
+  String? _receiptLink;
 
-  @observable
-  ObservableMap<int, ObservableList<int>> itemAssignments =
+  @readonly
+  ObservableMap<int, ObservableList<int>> _itemAssignments =
       ObservableMap<int, ObservableList<int>>();
 
-  @observable
-  double imageWidth = 0.0;
+  @readonly
+  double _imageWidth = 0.0;
 
-  @observable
-  double imageHeight = 0.0;
+  @readonly
+  double _imageHeight = 0.0;
 
-  @observable
-  bool isImageSavedVisible = false;
+  @readonly
+  bool _isImageSavedVisible = false;
 
   Map<String, dynamic> emptyReceiptData = BillImageConstants.emptyReceiptData;
 
   @computed
-  int get validItemsCount => items.where((item) => item['price'] != 0).length;
+  int get validItemsCount => _items.where((item) => !item.isRemoved).length;
 
   @computed
-  int get assignedItemsCount => items.where((item) {
-        int index = items.indexOf(item);
-        return item['price'] != 0 &&
-            (itemAssignments[index]?.isNotEmpty ?? false);
+  int get assignedItemsCount => _items.where((item) {
+        int index = _items.indexOf(item);
+        return !item.isRemoved &&
+            (_itemAssignments[index]?.isNotEmpty ?? false);
       }).length;
 
   @computed
-  int get sharedByAllCount => items.where((item) {
-        int index = items.indexOf(item);
-        return item['price'] != 0 &&
-            itemAssignments[index]?.length ==
+  int get sharedByAllCount => _items.where((item) {
+        int index = _items.indexOf(item);
+        return !item.isRemoved &&
+            _itemAssignments[index]?.length ==
                 _friendStore.selectedFriendsCount &&
             _friendStore.selectedFriendsCount > 0;
       }).length;
@@ -73,12 +80,14 @@ abstract class ReceiptStoreBase with Store {
   @action
   void calculateImageDimensions() {
     double bottomBillHeight = calculateBottomBillHeight();
-    double assigneeHeight = items.fold(0.0, (previousValue, item) {
-      int index = items.indexOf(item);
-      int? assignmentLength = itemAssignments[index]?.length;
+    double assigneeHeight = _items.fold(0.0, (previousValue, item) {
+      int index = _items.indexOf(item);
+      int? assignmentLength = _itemAssignments[index]?.length;
+
       if (assignmentLength == null || assignmentLength == 0) {
-        return previousValue; // Skip items with no assignments
+        return previousValue; // Skip _items with no assignments
       }
+
       if (assignmentLength <= 8) {
         // If shared by all, use 22, otherwise 24
         return previousValue +
@@ -128,9 +137,9 @@ abstract class ReceiptStoreBase with Store {
       maxLines: 2,
     );
 
-    for (var item in items.where((item) => item['price'] != 0)) {
+    for (var item in _items.where((item) => !item.isRemoved)) {
       textPainter.text = TextSpan(
-        text: item['name'],
+        text: item.name,
         style: BillImageConstants.textStyle,
       );
 
@@ -151,8 +160,8 @@ abstract class ReceiptStoreBase with Store {
 
   @action
   void setImageDimensions(double width, double height) {
-    imageWidth = width;
-    imageHeight = height;
+    _imageWidth = width;
+    _imageHeight = height;
   }
 
   @action
@@ -160,90 +169,94 @@ abstract class ReceiptStoreBase with Store {
     setReceiptData(emptyReceiptData);
   }
 
+  /// Loads a receipt from its JSON form: the API's `data` object, or a saved
+  /// history (`items`, `additional_charges`, `additional_discounts`,
+  /// `location`).
   @action
   void setReceiptData(Map<String, dynamic> data) {
     LogService.i('Setting receipt data');
-    items = ObservableList.of(List<Map<String, dynamic>>.from(data['items']));
-    additionalCharges = ObservableList.of(
-        List<Map<String, dynamic>>.from(data['additional_charges']));
-    additionalDiscounts = ObservableList.of(
-        List<Map<String, dynamic>>.from(data['additional_discounts']));
-    receiptLink = data['location'];
+    _items = ObservableList.of(_parseList(data['items'], ReceiptItem.fromJson));
+    _additionalCharges = ObservableList.of(
+        _parseList(data['additional_charges'], ReceiptCharge.fromJson));
+    _additionalDiscounts = ObservableList.of(
+        _parseList(data['additional_discounts'], ReceiptCharge.fromJson));
+    _receiptLink = data['location'];
     calculateTotal();
-    itemAssignments.clear();
+    _itemAssignments.clear();
   }
 
   @action
   void setReceiptLink(String? link) {
-    receiptLink = link;
+    _receiptLink = link;
   }
 
+  static List<T> _parseList<T>(
+          Object? json, T Function(Map<String, dynamic>) fromJson) =>
+      [for (final e in json as List) fromJson(Map<String, dynamic>.from(e))];
+
+  /// Adds an item with the next free key.
   @action
-  void addItem(Map<String, dynamic> newItem) {
+  void addItem({required String name, required num price}) {
     LogService.i('Adding new item.');
-    int newKey = _getMaxKey() + 1;
-    newItem['key'] = newKey;
-    items.add(newItem);
+    _items.add(ReceiptItem(key: _getMaxKey() + 1, name: name, price: price));
     calculateTotal();
   }
 
   int _getMaxKey() {
-    return items
-        .map((item) => item['key'] as int)
-        .fold(0, (a, b) => a > b ? a : b);
+    return _items.map((item) => item.key).fold(0, (a, b) => a > b ? a : b);
   }
 
   @action
-  void updateItem(int index, Map<String, dynamic> newItem) {
+  void updateItem(int index, ReceiptItem newItem) {
     LogService.i('Updating item with index $index.');
-    items[index] = newItem;
+    _items[index] = newItem;
     calculateTotal();
   }
 
   @action
-  void updateCharge(int index, Map<String, dynamic> newCharge) {
+  void updateCharge(int index, ReceiptCharge newCharge) {
     LogService.i('Updating charge with index $index.');
-    additionalCharges[index] = newCharge;
+    _additionalCharges[index] = newCharge;
     calculateTotal();
   }
 
   @action
-  void updateDiscount(int index, Map<String, dynamic> newDiscount) {
+  void updateDiscount(int index, ReceiptCharge newDiscount) {
     LogService.i('Updating discount with index $index.');
-    additionalDiscounts[index] = newDiscount;
+    _additionalDiscounts[index] = newDiscount;
     calculateTotal();
   }
 
   @action
   void calculateTotal() {
-    oldTotal = total; // Store the old total before calculating the new one
+    _oldTotal = _total; // Store the old _total before calculating the new one
 
-    num subtotal = items.fold(0.0, (sum, item) => sum + item['price']);
+    num subtotal = _items.fold(0.0, (sum, item) => sum + item.price);
     num totalCharges =
-        additionalCharges.fold(0.0, (sum, charge) => sum + charge['amount']);
-    num totalDiscounts = additionalDiscounts.fold(
-        0.0, (sum, discount) => sum + discount['amount']);
+        _additionalCharges.fold(0.0, (sum, charge) => sum + charge.amount);
+    num totalDiscounts = _additionalDiscounts.fold(
+        0.0, (sum, discount) => sum + discount.amount);
 
-    total = subtotal + totalCharges + totalDiscounts;
+    _total = subtotal + totalCharges + totalDiscounts;
   }
 
   @action
   void updateOldTotal() {
-    oldTotal = total;
+    _oldTotal = _total;
   }
 
   @action
   void assignPersonToItem(int itemIndex, int personId) {
-    itemAssignments.putIfAbsent(itemIndex, () => ObservableList<int>());
-    if (!itemAssignments[itemIndex]!.contains(personId)) {
-      itemAssignments[itemIndex]!.add(personId);
+    _itemAssignments.putIfAbsent(itemIndex, () => ObservableList<int>());
+    if (!_itemAssignments[itemIndex]!.contains(personId)) {
+      _itemAssignments[itemIndex]!.add(personId);
     }
-    itemAssignments[itemIndex]!.sort((a, b) => b.compareTo(a));
+    _itemAssignments[itemIndex]!.sort((a, b) => b.compareTo(a));
   }
 
   @action
   void removePersonFromItem(int itemIndex, int personId) {
-    itemAssignments[itemIndex]?.remove(personId);
+    _itemAssignments[itemIndex]?.remove(personId);
   }
 
   @action
@@ -252,23 +265,23 @@ abstract class ReceiptStoreBase with Store {
         .where((friend) => friend.isSelected)
         .map((friend) => friend.id)
         .toList();
-    itemAssignments[itemIndex] = ObservableList<int>.of(selectedFriendsIds);
+    _itemAssignments[itemIndex] = ObservableList<int>.of(selectedFriendsIds);
   }
 
   @action
   void clearAssignmentsFromItem(int itemIndex) {
-    itemAssignments.remove(itemIndex);
+    _itemAssignments.remove(itemIndex);
   }
 
-  @action
+  /// A read, not an action: observers calling it must track what it reads.
   num calculatePersonBill(int personId) {
     num personTotal = 0.0;
 
-    for (int itemIndex = 0; itemIndex < items.length; itemIndex++) {
-      if (itemAssignments.containsKey(itemIndex) &&
-          itemAssignments[itemIndex]!.contains(personId)) {
-        final assignees = itemAssignments[itemIndex]!.length;
-        final itemPrice = items[itemIndex]['price'];
+    for (int itemIndex = 0; itemIndex < _items.length; itemIndex++) {
+      if (_itemAssignments.containsKey(itemIndex) &&
+          _itemAssignments[itemIndex]!.contains(personId)) {
+        final assignees = _itemAssignments[itemIndex]!.length;
+        final itemPrice = _items[itemIndex].price;
         final itemTotal = itemPrice + _getChargesDiscountsForItem(itemPrice);
         personTotal += itemTotal / assignees;
       }
@@ -277,21 +290,28 @@ abstract class ReceiptStoreBase with Store {
     return personTotal;
   }
 
+  Timer? _imageSavedTimer;
+
+  /// Shows the "image saved" overlay for 2 s (restarted by a second save).
   @action
   void showImageSaved() {
-    isImageSavedVisible = true;
-    Future.delayed(const Duration(seconds: 2), () {
-      isImageSavedVisible = false;
-    });
+    _isImageSavedVisible = true;
+    _imageSavedTimer?.cancel();
+    _imageSavedTimer = Timer(const Duration(seconds: 2), _hideImageSaved);
+  }
+
+  @action
+  void _hideImageSaved() {
+    _isImageSavedVisible = false;
   }
 
   num _getChargesDiscountsForItem(num itemPrice) {
     num totalCharges =
-        additionalCharges.fold(0.0, (sum, charge) => sum + charge['amount']);
-    num totalDiscounts = additionalDiscounts.fold(
-        0.0, (sum, discount) => sum + discount['amount']);
+        _additionalCharges.fold(0.0, (sum, charge) => sum + charge.amount);
+    num totalDiscounts = _additionalDiscounts.fold(
+        0.0, (sum, discount) => sum + discount.amount);
     return (totalCharges + totalDiscounts) *
-        (itemPrice / (total - totalCharges - totalDiscounts));
+        (itemPrice / (_total - totalCharges - totalDiscounts));
   }
 
   @action
@@ -301,7 +321,7 @@ abstract class ReceiptStoreBase with Store {
         .map((friend) => friend.id)
         .toList();
 
-    itemAssignments.forEach((itemIndex, assignees) {
+    _itemAssignments.forEach((itemIndex, assignees) {
       assignees.removeWhere((id) => !selectedFriendsIds.contains(id));
     });
   }

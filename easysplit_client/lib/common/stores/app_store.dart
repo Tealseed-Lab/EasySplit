@@ -8,12 +8,12 @@ part 'app_store.g.dart';
 class AppStore = AppStoreBase with _$AppStore;
 
 abstract class AppStoreBase with Store {
-  @observable
-  String appVersion = '';
+  @readonly
+  String _appVersion = '';
 
   @action
   Future<void> fetchAppVersion() async {
     final packageInfo = await PackageInfo.fromPlatform();
-    appVersion = packageInfo.version;
+    _appVersion = packageInfo.version;
   }
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"os"
 	"os/signal"
@@ -15,6 +16,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+const (
+	readHeaderTimeout = 10 * time.Second
+	// shutdownTimeout lets running scans finish. It stays below the 30s that
+	// Kubernetes waits by default before it kills a pod.
+	shutdownTimeout = 25 * time.Second
+)
+
 func main() {
 	// Initialize logger
 	logger.InitLogger()
@@ -22,16 +30,17 @@ func main() {
 	// Load configuration
 	config.LoadConfig()
 
+	// Apply the log settings again, now that .env has been read
+	logger.Configure()
+
 	// Set Gin to release mode
 	gin.SetMode(gin.ReleaseMode)
 
-	// Set up the router with routes and middleware
-	router := api.SetupRouter()
+	server := newServer(":"+config.AppConfig.ServerPort, api.SetupRouter())
 
-	// Start the server using Gin's Run method
 	go func() {
 		logger.Log.Info("Starting the server on port:" + config.AppConfig.ServerPort)
-		if err := router.Run(":" + config.AppConfig.ServerPort); err != nil {
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logger.Log.Fatalf("Failed to start server: %v", err)
 		}
 	}()
@@ -42,20 +51,20 @@ func main() {
 	<-quit
 	logger.Log.Info("Shutting down server.")
 
-	// Create a context with a timeout
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
 
-	// Retrieve the underlying http.Server from Gin
-	server := &http.Server{
-		Addr:    ":" + config.AppConfig.ServerPort,
-		Handler: router,
-	}
-
-	// Shutdown the server with the created context
 	if err := server.Shutdown(ctx); err != nil {
 		logger.Log.Error("Server forced to shutdown:", err)
 	}
 
 	logger.Log.Info("Server exiting")
+}
+
+func newServer(addr string, handler http.Handler) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           handler,
+		ReadHeaderTimeout: readHeaderTimeout,
+	}
 }

@@ -1,13 +1,18 @@
+import 'package:easysplit_flutter/common/models/receipt/receipt_charge.dart';
 import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/receipt_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:go_router/go_router.dart';
 
 class Charges extends StatelessWidget {
   final ReceiptStore _receiptStore = locator<ReceiptStore>();
 
-  Charges({super.key});
+  /// Called with the tapped charge (or discount) and its index within
+  /// `additionalCharges` / `additionalDiscounts`.
+  final void Function(ReceiptCharge charge, int index, bool isDiscount)
+      onTapCharge;
+
+  Charges({super.key, required this.onTapCharge});
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +30,7 @@ class Charges extends StatelessWidget {
             itemCount: chargesAndDiscounts.length,
             itemBuilder: (context, index) {
               final charge = chargesAndDiscounts[index];
-              final amount = charge['amount'];
+              final amount = charge.amount;
               final isDiscount =
                   index >= _receiptStore.additionalCharges.length;
 
@@ -35,14 +40,7 @@ class Charges extends StatelessWidget {
                       ? index - _receiptStore.additionalCharges.length
                       : index;
 
-                  context.go(
-                    '/editCharge',
-                    extra: {
-                      'charge': charge,
-                      'index': adjustedIndex,
-                      'isDiscount': isDiscount,
-                    },
-                  );
+                  onTapCharge(charge, adjustedIndex, isDiscount);
                 },
                 child: Container(
                   width: (MediaQuery.of(context).size.width -
@@ -58,7 +56,7 @@ class Charges extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        charge['name'],
+                        charge.name,
                         style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w400,
@@ -71,7 +69,7 @@ class Charges extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withValues(alpha: 0.1),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(

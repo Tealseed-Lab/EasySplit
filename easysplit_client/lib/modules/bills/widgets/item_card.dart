@@ -1,3 +1,5 @@
+import 'package:easysplit_flutter/common/models/receipt/receipt_item.dart';
+import 'package:easysplit_flutter/common/theme/app_colors.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
 import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/item_card_store.dart';
@@ -9,7 +11,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 
 class ItemCard extends StatelessWidget {
-  final Map<String, dynamic> item;
+  final ReceiptItem item;
   final double? outerPadding;
   final double? innerPadding;
   final bool? overlay;
@@ -28,7 +30,6 @@ class ItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final itemIndex = _receiptStore.items.indexOf(item);
-    _receiptStore.cleanupItemAssignments();
 
     return Observer(
       builder: (_) => Container(
@@ -46,7 +47,7 @@ class ItemCard extends StatelessWidget {
                 children: [
                   SizedBox(
                     height: 40,
-                    child: Text('\$${item['price']}',
+                    child: Text('\$${item.price}',
                         style: const TextStyle(
                           fontSize: 36.0,
                           fontWeight: FontWeight.w600,
@@ -57,10 +58,9 @@ class ItemCard extends StatelessWidget {
                   SizedBox(
                       height: 44,
                       child: Text(
-                        item['name'],
+                        item.name,
                         style: const TextStyle(
-                            color: Color.fromRGBO(0, 0, 0, 0.5),
-                            fontSize: 16.0),
+                            color: AppColors.textSecondary, fontSize: 16.0),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       )),
@@ -116,7 +116,7 @@ class ItemCard extends StatelessWidget {
                                   if (states.contains(WidgetState.selected)) {
                                     return Theme.of(context).primaryColor;
                                   }
-                                  return const Color(0xFFF4F4F4);
+                                  return AppColors.itemGrey;
                                 }),
                               ),
                               Text(
@@ -138,7 +138,7 @@ class ItemCard extends StatelessWidget {
                       child: Container(
                         width: double.infinity,
                         height: 1,
-                        color: Colors.black.withOpacity(0.06),
+                        color: Colors.black.withValues(alpha: 0.06),
                       ),
                     ),
                   ),
@@ -156,7 +156,7 @@ class ItemCard extends StatelessWidget {
                                   height: 36.0,
                                   decoration: const BoxDecoration(
                                     shape: BoxShape.circle,
-                                    color: Color(0xFFF4F4F4),
+                                    color: AppColors.itemGrey,
                                   )),
                             ),
                           ]
@@ -186,7 +186,7 @@ class ItemCard extends StatelessWidget {
                                       size: 36,
                                       text:
                                           "+${_receiptStore.itemAssignments[itemIndex]!.length - 7}",
-                                      color: const Color(0xFFF4F4F4),
+                                      color: AppColors.itemGrey,
                                       fontSize: 16.0,
                                       textColor: Colors.black,
                                       textWeight: FontWeight.w400,

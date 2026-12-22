@@ -6,11 +6,14 @@ import (
 	"fmt"
 	"os"
 	"sync"
+	"time"
 
 	vision "cloud.google.com/go/vision/v2/apiv1"
 	visionpb "cloud.google.com/go/vision/v2/apiv1/visionpb"
 	"google.golang.org/api/option"
 )
+
+const visionTimeout = 30 * time.Second
 
 type VisionService struct {
 	Client *vision.ImageAnnotatorClient
@@ -50,7 +53,7 @@ func getClient() (*vision.ImageAnnotatorClient, error) {
 	return client, nil
 }
 
-func (vs *VisionService) DetectTextFromImage(imageBytes []byte) (string, error) {
+func (vs *VisionService) DetectTextFromImage(ctx context.Context, imageBytes []byte) (string, error) {
 	image := &visionpb.Image{
 		Content: imageBytes,
 	}
@@ -68,10 +71,20 @@ func (vs *VisionService) DetectTextFromImage(imageBytes []byte) (string, error) 
 		Requests: []*visionpb.AnnotateImageRequest{request},
 	}
 
-	response, err := vs.Client.BatchAnnotateImages(context.Background(), batchRequest)
+	ctx, cancel := context.WithTimeout(ctx, visionTimeout)
+	defer cancel()
+
+	response, err := vs.Client.BatchAnnotateImages(ctx, batchRequest)
 	if err != nil {
 		logger.Log.WithField("error", err.Error()).Error("Google Cloud Vision failed to detect texts")
 		return "", fmt.Errorf("failed to detect texts: %v", err)
+	}
+
+	if len(response.Responses) == 0 {
+		return "", fmt.Errorf("failed to detect texts: empty response")
+	}
+	if apiErr := response.Responses[0].GetError(); apiErr != nil {
+		return "", fmt.Errorf("failed to detect texts: %s", apiErr.GetMessage())
 	}
 
 	var texts []string
@@ -84,6 +97,7 @@ func (vs *VisionService) DetectTextFromImage(imageBytes []byte) (string, error) 
 		return "", nil
 	}
 
-	logger.Log.Info("Google cloud vision successfully detected texts:", texts)
+	// Log the size only: the text is the content of someone's receipt
+	logger.Log.WithField("text_length", len(texts[0])).Info("Google Cloud Vision detected text")
 	return texts[0], nil
 }

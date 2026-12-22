@@ -9,52 +9,58 @@ part of 'guide_store.dart';
 // ignore_for_file: non_constant_identifier_names, unnecessary_brace_in_string_interps, unnecessary_lambdas, prefer_expression_function_bodies, lines_longer_than_80_chars, avoid_as, avoid_annotating_with_dynamic, no_leading_underscores_for_local_identifiers
 
 mixin _$GuideStore on GuideStoreBase, Store {
-  late final _$homeGuideStateAtom =
-      Atom(name: 'GuideStoreBase.homeGuideState', context: context);
+  late final _$_homeGuideStateAtom =
+      Atom(name: 'GuideStoreBase._homeGuideState', context: context);
 
-  @override
   GuideState get homeGuideState {
-    _$homeGuideStateAtom.reportRead();
-    return super.homeGuideState;
+    _$_homeGuideStateAtom.reportRead();
+    return super._homeGuideState;
   }
 
   @override
-  set homeGuideState(GuideState value) {
-    _$homeGuideStateAtom.reportWrite(value, super.homeGuideState, () {
-      super.homeGuideState = value;
+  GuideState get _homeGuideState => homeGuideState;
+
+  @override
+  set _homeGuideState(GuideState value) {
+    _$_homeGuideStateAtom.reportWrite(value, super._homeGuideState, () {
+      super._homeGuideState = value;
     });
   }
 
-  late final _$splitGuideStateAtom =
-      Atom(name: 'GuideStoreBase.splitGuideState', context: context);
+  late final _$_splitGuideStateAtom =
+      Atom(name: 'GuideStoreBase._splitGuideState', context: context);
 
-  @override
   GuideState get splitGuideState {
-    _$splitGuideStateAtom.reportRead();
-    return super.splitGuideState;
+    _$_splitGuideStateAtom.reportRead();
+    return super._splitGuideState;
   }
 
   @override
-  set splitGuideState(GuideState value) {
-    _$splitGuideStateAtom.reportWrite(value, super.splitGuideState, () {
-      super.splitGuideState = value;
+  GuideState get _splitGuideState => splitGuideState;
+
+  @override
+  set _splitGuideState(GuideState value) {
+    _$_splitGuideStateAtom.reportWrite(value, super._splitGuideState, () {
+      super._splitGuideState = value;
     });
   }
 
-  late final _$isSampleHelpDismissedAtom =
-      Atom(name: 'GuideStoreBase.isSampleHelpDismissed', context: context);
+  late final _$_isSampleHelpDismissedAtom =
+      Atom(name: 'GuideStoreBase._isSampleHelpDismissed', context: context);
 
-  @override
   bool get isSampleHelpDismissed {
-    _$isSampleHelpDismissedAtom.reportRead();
-    return super.isSampleHelpDismissed;
+    _$_isSampleHelpDismissedAtom.reportRead();
+    return super._isSampleHelpDismissed;
   }
 
   @override
-  set isSampleHelpDismissed(bool value) {
-    _$isSampleHelpDismissedAtom.reportWrite(value, super.isSampleHelpDismissed,
-        () {
-      super.isSampleHelpDismissed = value;
+  bool get _isSampleHelpDismissed => isSampleHelpDismissed;
+
+  @override
+  set _isSampleHelpDismissed(bool value) {
+    _$_isSampleHelpDismissedAtom
+        .reportWrite(value, super._isSampleHelpDismissed, () {
+      super._isSampleHelpDismissed = value;
     });
   }
 
@@ -87,9 +93,7 @@ mixin _$GuideStore on GuideStoreBase, Store {
   @override
   String toString() {
     return '''
-homeGuideState: ${homeGuideState},
-splitGuideState: ${splitGuideState},
-isSampleHelpDismissed: ${isSampleHelpDismissed}
+
     ''';
   }
 }

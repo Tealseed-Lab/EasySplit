@@ -12,10 +12,10 @@ class Friend {
   final Color color;
 
   final int createdAt;
-  int? deletedAt;
+  final int? deletedAt;
 
   @JsonKey(fromJson: _boolFromInt, toJson: _boolToInt)
-  bool isSelected;
+  final bool isSelected;
 
   Friend({
     required this.id,
@@ -28,16 +28,25 @@ class Friend {
 
   bool get isDeleted => deletedAt != null;
 
+  Friend copyWith({bool? isSelected}) => Friend(
+        id: id,
+        name: name,
+        color: color,
+        createdAt: createdAt,
+        deletedAt: deletedAt,
+        isSelected: isSelected ?? this.isSelected,
+      );
+
   factory Friend.fromJson(Map<String, dynamic> json) => _$FriendFromJson(json);
 
   Map<String, dynamic> toJson() => _$FriendToJson(this);
 
   static Color _colorFromJson(String colorString) {
-    return Color(int.parse(colorString, radix: 16)).withOpacity(1.0);
+    return Color(int.parse(colorString, radix: 16)).withValues(alpha: 1.0);
   }
 
   static String _colorToJson(Color color) {
-    return color.value.toRadixString(16).padLeft(8, '0');
+    return color.toARGB32().toRadixString(16).padLeft(8, '0');
   }
 
   static bool _boolFromInt(int value) => value == 1;

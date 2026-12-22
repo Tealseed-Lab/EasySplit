@@ -1,16 +1,13 @@
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/navigation_button.dart';
 import 'package:easysplit_flutter/common/widgets/forms/form_widget.dart';
+import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/receipt_store.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 class CreateItemPage extends StatefulWidget {
-  final ReceiptStore receiptStore;
-  final double? scrollPosition;
-
-  const CreateItemPage(
-      {super.key, required this.receiptStore, this.scrollPosition});
+  const CreateItemPage({super.key});
 
   @override
   State<StatefulWidget> createState() {
@@ -19,16 +16,16 @@ class CreateItemPage extends StatefulWidget {
 }
 
 class _CreateItemPageState extends State<CreateItemPage> {
+  final ReceiptStore _receiptStore = locator<ReceiptStore>();
   final TextEditingController nameController = TextEditingController();
   final TextEditingController priceController = TextEditingController();
 
   void _save() {
-    final newItem = {
-      'name': nameController.text,
-      'price': double.parse(priceController.text),
-    };
-    widget.receiptStore.addItem(newItem);
-    context.go('/bill', extra: {'scrollPosition': widget.scrollPosition});
+    _receiptStore.addItem(
+      name: nameController.text,
+      price: double.parse(priceController.text),
+    );
+    RouteUtils.pop(context);
   }
 
   @override
@@ -48,15 +45,14 @@ class _CreateItemPageState extends State<CreateItemPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             NavigationButton(
-                pageName: 'bill',
-                svgIconPath: 'assets/svg/close.svg',
-                extra: {'scrollPosition': widget.scrollPosition}),
+                onNavigate: () => RouteUtils.pop(context),
+                svgIconPath: Assets.close),
             Expanded(
               child: EditFormWidget(
                 nameController: nameController,
                 amountController: priceController,
                 nameLabel: itemNamePlaceholder,
-                amountLabel: 'Price',
+                amountLabel: priceLabelText,
                 onSave: _save,
               ),
             ),

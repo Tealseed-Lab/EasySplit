@@ -22,23 +22,21 @@ class CloudApiService extends ApiService {
     const method = 'POST';
 
     try {
-      final url = Uri.parse('${Env.localBaseUrl}/api/v1/receipts/process');
+      final url = Uri.parse('${Env.cloudBaseUrl}/api/v1/receipts/process');
       final request = http.MultipartRequest(method, url);
 
-      // Get the session ID
-      await SessionUtil.saveSessionId();
-      String? sessionId = await SessionUtil.getSessionId();
+      final sessionId = await SessionUtil.sessionId();
 
       request.headers.addAll({
         'X-Request-ID': requestId,
         'User-Agent': 'EasySplit/1.0',
-        'Session-ID': sessionId!,
+        'Session-ID': sessionId,
       });
 
       request.files.add(
         http.MultipartFile.fromBytes(
           'receipt_image',
-          File(file.path).readAsBytesSync(),
+          await file.readAsBytes(),
           filename: file.path,
         ),
       );

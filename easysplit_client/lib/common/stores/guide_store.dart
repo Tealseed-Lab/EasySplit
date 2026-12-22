@@ -10,26 +10,26 @@ class GuideStore = GuideStoreBase with _$GuideStore;
 abstract class GuideStoreBase with Store {
   final GuideRepository _guideRepository;
 
-  @observable
-  GuideState homeGuideState = GuideState.notViewed;
+  @readonly
+  GuideState _homeGuideState = GuideState.notViewed;
 
-  @observable
-  GuideState splitGuideState = GuideState.notViewed;
+  @readonly
+  GuideState _splitGuideState = GuideState.notViewed;
 
-  @observable
-  bool isSampleHelpDismissed = false;
+  @readonly
+  bool _isSampleHelpDismissed = false;
 
   GuideStoreBase(this._guideRepository) {
     _guideRepository.homeGuideState.listen((state) {
-      homeGuideState = state;
+      _homeGuideState = state;
     });
 
     _guideRepository.splitGuideState.listen((state) {
-      splitGuideState = state;
+      _splitGuideState = state;
     });
 
     _guideRepository.sampleHelpDismissed.listen((dismissed) {
-      isSampleHelpDismissed = dismissed;
+      _isSampleHelpDismissed = dismissed;
     });
   }
 

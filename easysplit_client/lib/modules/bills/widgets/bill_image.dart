@@ -29,13 +29,13 @@ class BillImage extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SvgPicture.asset(
-            'assets/svg/image_header.svg',
+            Assets.imageHeader,
             width: 361,
             height: 82,
           ),
           const SizedBox(height: 16),
           ...receiptStore.items
-              .where((item) => item['price'] != 0)
+              .where((item) => !item.isRemoved)
               .map<Widget>((item) {
             int index = receiptStore.items.indexOf(item);
             final noAssignee = receiptStore.itemAssignments[index] == null ||
@@ -57,7 +57,7 @@ class BillImage extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         text: TextSpan(
-                          text: item['name'],
+                          text: item.name,
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w400,
@@ -76,7 +76,7 @@ class BillImage extends StatelessWidget {
                         child: Align(
                           alignment: Alignment.centerRight,
                           child: Text(
-                            '\$${item['price'].toStringAsFixed(2)}',
+                            '\$${item.price.toStringAsFixed(2)}',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
@@ -132,14 +132,14 @@ class BillImage extends StatelessWidget {
               ],
             );
           }),
-          SvgPicture.asset('assets/svg/bill_divider2.svg'),
+          SvgPicture.asset(Assets.billDivider2),
           const SizedBox(height: 16.0),
           ...chargesAndDiscounts.map<Widget>((charge) {
             return Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  charge['name'],
+                  charge.name,
                   style: const TextStyle(
                     color: BillImageConstants.additionalChargesColor,
                     fontSize: 16,
@@ -147,9 +147,9 @@ class BillImage extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  charge['amount'] < 0
-                      ? '-\$${charge['amount'].abs().toStringAsFixed(2)}'
-                      : '\$${charge['amount'].toStringAsFixed(2)}',
+                  charge.amount < 0
+                      ? '-\$${charge.amount.abs().toStringAsFixed(2)}'
+                      : '\$${charge.amount.toStringAsFixed(2)}',
                   style: const TextStyle(
                     color: BillImageConstants.additionalChargesColor,
                     fontSize: 16,
@@ -181,7 +181,7 @@ class BillImage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          SvgPicture.asset('assets/svg/bill_divider1.svg'),
+          SvgPicture.asset(Assets.billDivider1),
           const SizedBox(height: 16),
           Expanded(
             child: Observer(

@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:easysplit_flutter/common/services/interfaces/api_service.dart';
 import 'package:easysplit_flutter/common/services/interfaces/image_service.dart';
 import 'package:easysplit_flutter/common/services/log_service.dart';
-import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/receipt_store.dart';
 import 'package:injectable/injectable.dart';
 import 'package:mobx/mobx.dart';
@@ -16,14 +15,15 @@ class ImageStore = ImageStoreBase with _$ImageStore;
 abstract class ImageStoreBase with Store {
   final ImageService _imageService;
   final ApiService _apiService;
-  final _receiptStore = locator<ReceiptStore>();
+  final ReceiptStore _receiptStore;
 
-  @observable
-  bool noTextDetected = false;
+  @readonly
+  bool _noTextDetected = false;
 
   ImageStoreBase(
     this._imageService,
     this._apiService,
+    this._receiptStore,
   );
 
   @action
@@ -51,16 +51,16 @@ abstract class ImageStoreBase with Store {
 
       if (processImagePayload.noTextDetected == true) {
         LogService.i('No text detected in image');
-        noTextDetected = true;
+        _noTextDetected = true;
         return false;
       }
 
-      noTextDetected = false;
+      _noTextDetected = false;
       _receiptStore.setReceiptData(processImagePayload.data);
       return true;
     } catch (e) {
       LogService.e('Failed to process image: $e');
-      noTextDetected = false;
+      _noTextDetected = false;
       return false;
     }
   }

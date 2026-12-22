@@ -22,6 +22,8 @@ easysplit_server/*.out
 .DS_Store
 *.lock
 *.lock.lock
+# Apps commit their resolved Dart packages so every clone builds the same.
+!easysplit_client/pubspec.lock
 *.gz
 *.tmp
 *.old
@@ -60,3 +62,44 @@ easysplit_client/web/build/
 
 # Ignore .env files
 *.env
+
+# ---------------------------------------------------------------------------
+# Never publish: credentials, signing material, private config
+# (synced from private upstream repos, see AGENTS.md "Syncing from upstream")
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.pub
+*.key
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+key.properties
+google-services.json
+GoogleService-Info.plist
+*service-account*.json
+*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f].json
+
+# Release tooling and CI that only work with private accounts
+**/fastlane/
+**/Gemfile
+deployment/
+.github/
+
+# Logs (server logs can hold real receipts) and local output
+**/logs/
+coverage/
+easysplit_client/ios/build/
+easysplit_server/easysplit_server
+__debug_bin*
+.idea/
+*.iml
+
+# Agent / local-only files (AGENTS.md and CLAUDE.md ARE published)
+.claude/
+*.local.md
+*.local.json

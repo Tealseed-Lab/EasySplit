@@ -14,7 +14,9 @@ void main() {
       DeviceOrientation.portraitDown,
     ]);
     await LogService.init();
+
     await initializeDependencies();
+
     LogService.i('Starting the app');
     runApp(App());
   }, (error, stack) {

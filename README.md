@@ -9,7 +9,7 @@ Hello and welcome to the EasySplit repository!
 
 <img src="images/preview1.png" width="170" /> <img src="images/preview2.png" width="170" /> <img src="images/preview3.png" width="170" /> <img src="images/preview4.png" width="170" />
 
-Current version on App Store: V1.4.0
+Current version on App Store: V1.4.5
 
 
 ## Get Started
@@ -35,19 +35,19 @@ cd EasySplit
 cd easysplit_server
 ```
 #### 2.2: Add the .env File
-- Create a .env file under the directory `/easysplit_server`
+- Copy the example file under the directory `/easysplit_server` and fill in the values
     ```
-    touch .env
+    cp .env.example .env
     ```
-- Add the necessary environment variables
+- The variables it holds:
     ```
     GIN_MODE=debug
-
-    # port
-    PORT=your_server_port
+    PORT=8000
 
     # openai
     OPENAI_API_KEY=your_openai_api_key
+    OPENAI_MODEL=                 # optional, default gpt-4o-2024-08-06
+    OPENAI_TIMEOUT_SECONDS=       # optional, default 30
 
     # aws
     AWS_ACCESS_KEY_ID=your_aws_access_key_id
@@ -57,8 +57,12 @@ cd easysplit_server
 
     # gcp
     GCP_CREDENTIALS=your_gcp_credentials
+
+    # logging, optional
+    LOG_LEVEL=                    # debug, info, warn or error
+    LOG_TO_FILE=                  # true also writes to logs/
     ```
-    Note: For SERVER_PORT, common ports like 8080 or 8000 can be used.
+    Note: When PORT is unset the server listens on 8080. Never commit your `.env` file.
 
 **Getting API Keys and Credentials**
 - OpenAI
@@ -86,7 +90,7 @@ cd easysplit_server
 
 #### 2.3: Install Dependencies
 
-Ensure you are in the /easysplit_server directory and install the project dependencies using:
+The server needs Go 1.26 (set in `go.mod`; Go downloads it when needed). Ensure you are in the /easysplit_server directory and install the project dependencies using:
 ```
 go mod tidy
 ```
@@ -103,6 +107,16 @@ Alternatively, you can run the server directly with go run:
 go run main.go
 ```
 #### 2.5: Testing the API
+Run the unit tests (they need no credentials and no internet):
+```
+go test ./...
+```
+
+Check that the server is up:
+```
+curl http://localhost:${port_number}/health
+```
+
 You can use tools like Postman or Curl to test the API endpoints. The base URL will be at `http://localhost:${port_number}`.
 
 Example curl command to test the `/api/v1/receipts/process` endpoint:
@@ -116,16 +130,17 @@ curl -X POST http://localhost:${port_number}/api/v1/receipts/process -F "receipt
 easysplit_server
 ├── main.go                   # Entry point of the application
 ├── api                       # Contains the main application logic
-│   ├── controllers           # HTTP handlers
-│   ├── models                # Data structures and ORM models
+│   ├── controllers           # HTTP handlers (receipt upload, health)
+│   ├── models                # Data structures
 │   ├── routes.go             # Application routes
 │   ├── services              # Business logic
 │   ├── utils                 # Utility functions
-│   └── middlewares           # Middleware functions
+│   └── middlewares           # Recovery, request ID, logging, upload limit
 ├── config                    # Configuration settings
 │   └── config.go             # Configuration setup
 ├── logger                    # Logging configuration
-│   └── logging.go            # Logging setup and configuration
+│   └── logger.go             # Logging setup and configuration
+├── .env.example              # Template for your .env
 ├── go.mod                    # Go module file
 └── go.sum                    # Go checksums file
 ```
@@ -138,6 +153,7 @@ cd ../easysplit_client
 ```
 
 #### 3.2: Install Flutter Dependencies
+The client is built with Flutter 3.47.0.
 ```
 flutter pub get
 ```
@@ -149,9 +165,10 @@ pod install
 cd ..
 ```
 
-#### 3.4: Run Code Generation
+#### 3.4: Run Code Generation (Optional)
+Generated files are committed. Rerun code generation after changing MobX, injectable or JSON annotations:
 ```
-dart run build_runner build
+dart run build_runner build --delete-conflicting-outputs
 ```
 
 #### 3.5: Replace the Server URL
@@ -186,7 +203,7 @@ easysplit_client
 ```
 
 ## Feedback and Contributions
-If you have any questions, suggestions, or want to report a bug, please feel free to file an issue. Developers interested in contributing are encouraged to open pull requests.
+If you have any questions, suggestions, or want to report a bug, please feel free to file an issue. Developers interested in contributing are encouraged to open pull requests. Read [AGENTS.md](AGENTS.md) first: it describes the conventions for both the client and the server, for people and coding agents alike.
 
 You're also welcomed to contact me at jiatong@tealseed.com! 
 

@@ -24,20 +24,43 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>EasySplit requires access to the camera to take photos of receipts for bill splitting.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>EasySplit requires access to the microphone to allow the full screen camera to take photos of receipts.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>EasySplit requires access to your location to provide personalized services even when the app is in the background.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>EasySplit requires access to your location to provide personalized services while you are using the app.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>EasySplit requires access to the microphone to allow the full screen camera to take photos of receipts.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>EasySplit requires access to save photos to your photo library.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>EasySplit requires access to the photo library to allow users to save images or select images for bill splitting.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneClassName</key>
+					<string>UIWindowScene</string>
+					<key>UISceneConfigurationName</key>
+					<string>flutter</string>
+					<key>UISceneDelegateClassName</key>
+					<string>FlutterSceneDelegate</string>
+					<key>UISceneStoryboardFile</key>
+					<string>Main</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>
@@ -47,15 +70,9 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
-	</array>
-	<key>UISupportedInterfaceOrientations</key>
-	<array>
-		<string>UIInterfaceOrientationPortrait</string>
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 	</array>
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
+	<key>io.flutter.embedded_views_preview</key>
+	<true/>
 </dict>
 </plist>

@@ -1,10 +1,10 @@
 import 'package:easysplit_flutter/common/models/history/history.dart';
 import 'package:easysplit_flutter/common/services/log_service.dart';
+import 'package:easysplit_flutter/common/utils/constants/assets.dart';
 import 'package:flutter/services.dart';
 
 Future<History> loadSampleHistory() async {
-  final ByteData imageData =
-      await rootBundle.load('assets/png/sample_bill_image.png');
+  final ByteData imageData = await rootBundle.load(Assets.sampleBillImage);
   final Uint8List imageBlob = imageData.buffer.asUint8List();
   LogService.i('Loaded sample history');
 

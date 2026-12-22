@@ -2,8 +2,10 @@ package controllers
 
 import (
 	"bytes"
+	"context"
 	"easysplit_server/api/services"
 
+	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -11,17 +13,31 @@ import (
 	"easysplit_server/logger"
 
 	"github.com/gin-gonic/gin"
+	"github.com/sashabaranov/go-openai"
 	"github.com/sirupsen/logrus"
 )
 
+// The external services are interfaces so tests can replace them.
+type (
+	ImageUploader interface {
+		UploadImage(ctx context.Context, img io.Reader, path string, format string) (string, error)
+	}
+	ReceiptParser interface {
+		CallOpenAIAPI(ctx context.Context, sessionID string, messages []openai.ChatCompletionMessage) (string, error)
+	}
+	TextDetector interface {
+		DetectTextFromImage(ctx context.Context, imageBytes []byte) (string, error)
+	}
+)
+
 type UploadController struct {
-	S3Service     *services.S3Service
-	OpenAIService *services.OpenAIService
-	VisionService *services.VisionService
+	S3Service     ImageUploader
+	OpenAIService ReceiptParser
+	VisionService TextDetector
 	ImageResizer  *services.ImageResizer
 }
 
-func NewUploadController(s3Service *services.S3Service, openAIService *services.OpenAIService, visionService *services.VisionService, imageResizer *services.ImageResizer) *UploadController {
+func NewUploadController(s3Service ImageUploader, openAIService ReceiptParser, visionService TextDetector, imageResizer *services.ImageResizer) *UploadController {
 	return &UploadController{
 		S3Service:     s3Service,
 		OpenAIService: openAIService,
@@ -44,6 +60,8 @@ func (uc *UploadController) handleError(c *gin.Context, sessionID string, status
 
 func (uc *UploadController) UploadAndProcessHandler(c *gin.Context) {
 	sessionID := c.Request.Header.Get("Session-ID")
+	// Ends when the client disconnects, so abandoned scans stop costing money
+	ctx := c.Request.Context()
 
 	startTime := time.Now()
 
@@ -72,14 +90,15 @@ func (uc *UploadController) UploadAndProcessHandler(c *gin.Context) {
 	var format string
 
 	// Start Vision API detection in a goroutine
-	visionDetectionChan := make(chan string)
+	// Buffered, so detection can finish even if this handler returned early
+	visionDetectionChan := make(chan string, 1)
 	if imageSize <= threshold1 {
 		// Directly use the image for detection and upload
-		go uc.detectTextFromImage(imageBytes, visionDetectionChan, sessionID)
+		go uc.detectTextFromImage(ctx, imageBytes, visionDetectionChan, sessionID)
 		reader = bytes.NewReader(imageBytes)
 	} else if imageSize <= threshold2 {
 		// Use the original size for detection, but resize for upload
-		go uc.detectTextFromImage(imageBytes, visionDetectionChan, sessionID)
+		go uc.detectTextFromImage(ctx, imageBytes, visionDetectionChan, sessionID)
 
 		// Resize the image for uploading
 		resizedImageBytes, _, err := uc.ImageResizer.DecodeAndResizeImage(imageBytes, 1080)
@@ -96,13 +115,13 @@ func (uc *UploadController) UploadAndProcessHandler(c *gin.Context) {
 			return
 		}
 
-		go uc.detectTextFromImage(resizedImageBytes, visionDetectionChan, sessionID)
+		go uc.detectTextFromImage(ctx, resizedImageBytes, visionDetectionChan, sessionID)
 
 		reader = bytes.NewReader(resizedImageBytes)
 	}
 
 	s3UploadStartTime := time.Now()
-	location, err := uc.S3Service.UploadImage(reader, "uploads/", format)
+	location, err := uc.S3Service.UploadImage(ctx, reader, "uploads/", format)
 	if err != nil {
 		uc.handleError(c, sessionID, http.StatusInternalServerError, "S3_UPLOAD_ERROR", "Failed to upload image to S3", err)
 		return
@@ -124,7 +143,7 @@ func (uc *UploadController) UploadAndProcessHandler(c *gin.Context) {
 	messages := services.BuildOpenAIMessages(detectedTexts)
 	startOpenAITime := time.Now()
 
-	response, err := uc.OpenAIService.CallOpenAIAPI(sessionID, messages)
+	response, err := uc.OpenAIService.CallOpenAIAPI(ctx, sessionID, messages)
 	openAICallDuration := time.Since(startOpenAITime)
 
 	if err != nil {
@@ -162,16 +181,23 @@ func (uc *UploadController) UploadAndProcessHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"data": parsedResponse, "message": "Image processed successfully", "location": location})
 }
 
-// Detect text from the image using Google Vision API
-func (uc *UploadController) detectTextFromImage(imageBytes []byte, ch chan<- string, sessionID string) {
-	detectedTexts, err := uc.VisionService.DetectTextFromImage(imageBytes)
-	if err != nil {
-		logger.Log.WithFields(logrus.Fields{
-			"error":      err.Error(),
-			"session_id": sessionID,
-		}).Error("Failed to detect text from image")
-		ch <- ""
-		return
-	}
-	ch <- detectedTexts
+// Detect text from the image using Google Vision API. It always sends one
+// value: a panic here would otherwise stop the whole server.
+func (uc *UploadController) detectTextFromImage(ctx context.Context, imageBytes []byte, ch chan<- string, sessionID string) {
+	var detectedTexts string
+	var err error
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("panic: %v", r)
+		}
+		if err != nil {
+			logger.Log.WithFields(logrus.Fields{
+				"error":      err.Error(),
+				"session_id": sessionID,
+			}).Error("Failed to detect text from image")
+			detectedTexts = ""
+		}
+		ch <- detectedTexts
+	}()
+	detectedTexts, err = uc.VisionService.DetectTextFromImage(ctx, imageBytes)
 }

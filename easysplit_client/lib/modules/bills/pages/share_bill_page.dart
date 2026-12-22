@@ -1,29 +1,25 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:easysplit_flutter/common/models/history/history.dart';
+import 'package:easysplit_flutter/common/services/bill_export_service.dart';
 import 'package:easysplit_flutter/common/services/log_service.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/common/widgets/alerts/double_check_bottom_sheet.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/circular_icon_button.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/navigation_button.dart';
 import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/receipt_store.dart';
 import 'package:easysplit_flutter/modules/bills/widgets/bill_image.dart';
+import 'package:easysplit_flutter/modules/bills/widgets/image_saved_overlay.dart';
+import 'package:easysplit_flutter/modules/bills/widgets/receipt_thumbnail.dart';
 import 'package:easysplit_flutter/modules/friends/stores/friend_store.dart';
 import 'package:easysplit_flutter/modules/home/stores/history_store.dart';
-import 'package:easysplit_flutter/modules/images/pages/full_size_image_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
-import 'package:http/http.dart' as http;
-import 'package:path_provider/path_provider.dart';
-import 'package:photo_manager/photo_manager.dart';
 import 'package:screenshot/screenshot.dart';
-import 'package:share_plus/share_plus.dart';
 
 class ShareBillPage extends StatefulWidget {
   final History? history;
@@ -41,6 +37,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
   final ReceiptStore receiptStore = locator<ReceiptStore>();
   final FriendStore friendStore = locator<FriendStore>();
   final HistoryStore historyStore = locator<HistoryStore>();
+  final BillExportService _export = locator<BillExportService>();
 
   Uint8List? savedImage;
 
@@ -55,7 +52,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
 
   Future<void> _initializeReceiptLink() async {
     if (widget.history != null && widget.history!.location != null) {
-      final isValid = await isValidImageUrl(widget.history!.location!);
+      final isValid = await _export.isImageUrl(widget.history!.location!);
       if (isValid) {
         receiptStore.setReceiptLink(widget.history!.location);
         LogService.i('Receipt link is valid, setting receipt link');
@@ -69,35 +66,30 @@ class _ShareBillPageState extends State<ShareBillPage> {
     }
   }
 
-  Future<bool> isValidImageUrl(String url) async {
-    try {
-      final response = await http.head(Uri.parse(url));
-      return response.statusCode == 200 &&
-          response.headers['content-type']?.startsWith('image/') == true;
-    } catch (e) {
-      return false;
-    }
-  }
-
   Future<void> _captureAndShareImage() async {
+    // Compute share origin synchronously to avoid using context after async gaps.
+    final renderBox = context.findRenderObject() as RenderBox?;
+    Rect origin;
+    if (renderBox != null && renderBox.hasSize) {
+      final position = renderBox.localToGlobal(Offset.zero);
+      origin = position & renderBox.size;
+    } else {
+      final size = MediaQuery.of(context).size;
+      origin = Rect.fromLTWH(0, 0, size.width, size.height);
+    }
+
     Uint8List? image =
         savedImage ?? await _screenshotController.capture(pixelRatio: 3.0);
     if (image != null) {
-      final directory = await getApplicationDocumentsDirectory();
-      final imagePath = '${directory.path}/bill_image.png';
-      LogService.i('Image Path for Sharing: $imagePath');
-      final imageFile = File(imagePath);
-      await imageFile.writeAsBytes(image);
-
-      final XFile xFile = XFile(imagePath);
-      await Share.shareXFiles([xFile]);
+      await _export.shareImage(image,
+          fileName: 'bill_image.png', origin: origin);
 
       if (widget.history == null) {
         await _saveHistory(image);
       }
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to capture image')),
+        const SnackBar(content: Text(captureImageErrorMessage)),
       );
       LogService.e('Failed to capture image');
     }
@@ -107,23 +99,12 @@ class _ShareBillPageState extends State<ShareBillPage> {
     Uint8List? image =
         savedImage ?? await _screenshotController.capture(pixelRatio: 3.0);
     if (image != null) {
-      await PhotoManager.requestPermissionExtend();
-      final directory = await getTemporaryDirectory();
-      final imagePath = '${directory.path}/bill_image.png';
-      LogService.i('Image Path for Saving: $imagePath');
-      final imageFile = File(imagePath);
-      await imageFile.writeAsBytes(image);
+      final saved = await _export.saveToGallery(
+          fileName: 'bill_image.png',
+          title: 'bill_image',
+          image: () async => image);
 
-      // unresolved issue for Android: https://github.com/fluttercandies/flutter_photo_manager/issues/1007
-      // final AssetEntity? assetEntity =
-      //     await PhotoManager.editor.saveImage(image, title: 'bill_image');
-      final AssetEntity? assetEntity =
-          await PhotoManager.editor.saveImageWithPath(
-        imagePath,
-        title: 'bill_image',
-      );
-
-      if (assetEntity != null) {
+      if (saved) {
         receiptStore.showImageSaved();
         LogService.i('Image saved to gallery');
       } else if (mounted) {
@@ -135,7 +116,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
       }
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to capture or save image')),
+        const SnackBar(content: Text(saveImageErrorMessage)),
       );
       LogService.e('Failed to capture or save image');
     }
@@ -152,7 +133,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
         .where((friend) => friend.isSelected)
         .map((friend) => {
               'name': friend.name,
-              'color': friend.color.value.toRadixString(16),
+              'color': friend.color.toARGB32().toRadixString(16),
             })
         .toList();
 
@@ -175,8 +156,8 @@ class _ShareBillPageState extends State<ShareBillPage> {
       title: '',
       message: deleteSplitMessage,
       onConfirm: _deleteHistory,
-      confirmText: 'Delete',
-      cancelText: 'Cancel',
+      confirmText: deleteText,
+      cancelText: cancelButtonText,
       confirmButtonColor: const Color.fromRGBO(255, 59, 48, 1),
       flip: true,
     );
@@ -185,7 +166,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
   Future<void> _deleteHistory() async {
     if (widget.history != null) {
       await historyStore.deleteHistory(widget.history!.id);
-      if (mounted) context.go('/home');
+      if (mounted) RouteUtils.toHome(context);
     }
   }
 
@@ -211,10 +192,13 @@ class _ShareBillPageState extends State<ShareBillPage> {
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
                             NavigationButton(
-                              pageName: savedImage != null ? 'home' : 'bill',
+                              handlesSystemBack: true,
+                              onNavigate: () => savedImage != null
+                                  ? RouteUtils.toHome(context)
+                                  : RouteUtils.toBill(context),
                               svgIconPath: savedImage != null
-                                  ? 'assets/svg/close.svg'
-                                  : 'assets/svg/arrow-left.svg',
+                                  ? Assets.close
+                                  : Assets.arrowLeft,
                             ),
                             if (widget.history == null)
                               Padding(
@@ -224,10 +208,10 @@ class _ShareBillPageState extends State<ShareBillPage> {
                                   icon: const CircularIconButton(
                                     iconSize: 24,
                                     backgroundSize: 48,
-                                    svgIconPath: 'assets/svg/home.svg',
+                                    svgIconPath: Assets.home,
                                   ),
                                   onPressed: () {
-                                    context.go('/home');
+                                    RouteUtils.toHome(context);
                                   },
                                 ),
                               )
@@ -237,7 +221,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
                                 child: IconButton(
                                   padding: const EdgeInsets.all(0),
                                   icon: SvgPicture.asset(
-                                    'assets/svg/edit_split.svg',
+                                    Assets.editSplit,
                                     width: 77,
                                     height: 38,
                                   ),
@@ -251,7 +235,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
                                           widget.history!.additionalDiscounts),
                                       'location': receiptStore.receiptLink
                                     });
-                                    context.go('/bill');
+                                    RouteUtils.toBill(context);
                                   },
                                 ),
                               )
@@ -261,37 +245,8 @@ class _ShareBillPageState extends State<ShareBillPage> {
                           if (receiptStore.receiptLink != null) {
                             return Padding(
                               padding: const EdgeInsets.only(top: 24),
-                              child: GestureDetector(
-                                onTap: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => FullSizeImagePage(
-                                          imageUrl: receiptStore.receiptLink!),
-                                    ),
-                                  );
-                                },
-                                child: Container(
-                                  height: 48,
-                                  width: 48,
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                        color: Colors.white, width: 2),
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: ClipRRect(
-                                    borderRadius: BorderRadius.circular(6),
-                                    child: CachedNetworkImage(
-                                      imageUrl: receiptStore.receiptLink!,
-                                      placeholder: (context, url) =>
-                                          const CircularProgressIndicator(),
-                                      errorWidget: (context, url, error) =>
-                                          const Icon(Icons.error),
-                                      fit: BoxFit.cover,
-                                    ),
-                                  ),
-                                ),
-                              ),
+                              child: ReceiptThumbnail(
+                                  imageUrl: receiptStore.receiptLink!),
                             );
                           } else {
                             return Container();
@@ -339,7 +294,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
                             icon: const CircularIconButton(
                               iconSize: 24,
                               backgroundSize: 48,
-                              svgIconPath: 'assets/svg/delete.svg',
+                              svgIconPath: Assets.delete,
                             ),
                             onPressed: _confirmAndDeleteHistory,
                           ),
@@ -349,7 +304,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
                           icon: const CircularIconButton(
                             iconSize: 24,
                             backgroundSize: 48,
-                            svgIconPath: 'assets/svg/share.svg',
+                            svgIconPath: Assets.share,
                           ),
                           onPressed: _captureAndShareImage,
                         ),
@@ -358,7 +313,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
                           icon: const CircularIconButton(
                             iconSize: 24,
                             backgroundSize: 48,
-                            svgIconPath: 'assets/svg/download.svg',
+                            svgIconPath: Assets.download,
                           ),
                           onPressed: _captureAndSaveImage,
                         ),
@@ -370,23 +325,7 @@ class _ShareBillPageState extends State<ShareBillPage> {
               ),
             ),
           ),
-          Observer(
-            builder: (context) {
-              if (receiptStore.isImageSavedVisible) {
-                return Positioned(
-                  bottom: 60,
-                  left: MediaQuery.of(context).size.width / 2 - 102.5,
-                  child: SvgPicture.asset(
-                    'assets/svg/image_saved.svg',
-                    width: 210,
-                    height: 85,
-                    fit: BoxFit.cover,
-                  ),
-                );
-              }
-              return Container();
-            },
-          ),
+          const ImageSavedOverlay(),
         ],
       ),
     );

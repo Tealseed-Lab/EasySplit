@@ -1,21 +1,22 @@
+import 'package:easysplit_flutter/common/models/receipt/receipt_charge.dart';
+import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/navigation_button.dart';
 import 'package:easysplit_flutter/common/widgets/forms/form_widget.dart';
+import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/receipt_store.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 class EditChargePage extends StatefulWidget {
-  final Map<String, dynamic> charge;
+  final ReceiptCharge charge;
   final int index;
   final bool isDiscount;
-  final ReceiptStore receiptStore;
 
   const EditChargePage({
     super.key,
     required this.charge,
     required this.index,
     required this.isDiscount,
-    required this.receiptStore,
   });
 
   @override
@@ -25,17 +26,18 @@ class EditChargePage extends StatefulWidget {
 }
 
 class _EditChargePageState extends State<EditChargePage> {
+  final ReceiptStore _receiptStore = locator<ReceiptStore>();
   late TextEditingController nameController;
   late TextEditingController amountController;
 
   @override
   void initState() {
     super.initState();
-    nameController = TextEditingController(text: widget.charge['name']);
+    nameController = TextEditingController(text: widget.charge.name);
     amountController = TextEditingController(
         text: widget.isDiscount
-            ? widget.charge['amount'].abs().toString()
-            : widget.charge['amount'].toString());
+            ? widget.charge.amount.abs().toString()
+            : widget.charge.amount.toString());
   }
 
   @override
@@ -46,19 +48,19 @@ class _EditChargePageState extends State<EditChargePage> {
   }
 
   void _save() {
-    final updatedCharge = {
-      'key': widget.charge['key'],
-      'name': nameController.text,
-      'amount': widget.isDiscount
+    final updatedCharge = widget.charge.copyWith(
+      name: nameController.text,
+      // Discounts are stored negative.
+      amount: widget.isDiscount
           ? -double.parse(amountController.text)
           : double.parse(amountController.text),
-    };
+    );
     if (widget.isDiscount) {
-      widget.receiptStore.updateDiscount(widget.index, updatedCharge);
+      _receiptStore.updateDiscount(widget.index, updatedCharge);
     } else {
-      widget.receiptStore.updateCharge(widget.index, updatedCharge);
+      _receiptStore.updateCharge(widget.index, updatedCharge);
     }
-    context.go('/bill');
+    RouteUtils.pop(context);
   }
 
   @override
@@ -70,16 +72,16 @@ class _EditChargePageState extends State<EditChargePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const NavigationButton(
-              pageName: 'bill',
-              svgIconPath: 'assets/svg/close.svg',
+            NavigationButton(
+              onNavigate: () => RouteUtils.pop(context),
+              svgIconPath: Assets.close,
             ),
             Expanded(
               child: EditFormWidget(
                 nameController: nameController,
                 amountController: amountController,
-                nameLabel: 'Charge Name',
-                amountLabel: 'Amount',
+                nameLabel: chargeNameLabelText,
+                amountLabel: amountLabelText,
                 onSave: _save,
                 isItem: false,
               ),
