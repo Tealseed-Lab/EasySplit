@@ -9,19 +9,21 @@ part of 'app_store.dart';
 // ignore_for_file: non_constant_identifier_names, unnecessary_brace_in_string_interps, unnecessary_lambdas, prefer_expression_function_bodies, lines_longer_than_80_chars, avoid_as, avoid_annotating_with_dynamic, no_leading_underscores_for_local_identifiers
 
 mixin _$AppStore on AppStoreBase, Store {
-  late final _$appVersionAtom =
-      Atom(name: 'AppStoreBase.appVersion', context: context);
+  late final _$_appVersionAtom =
+      Atom(name: 'AppStoreBase._appVersion', context: context);
 
-  @override
   String get appVersion {
-    _$appVersionAtom.reportRead();
-    return super.appVersion;
+    _$_appVersionAtom.reportRead();
+    return super._appVersion;
   }
 
   @override
-  set appVersion(String value) {
-    _$appVersionAtom.reportWrite(value, super.appVersion, () {
-      super.appVersion = value;
+  String get _appVersion => appVersion;
+
+  @override
+  set _appVersion(String value) {
+    _$_appVersionAtom.reportWrite(value, super._appVersion, () {
+      super._appVersion = value;
     });
   }
 
@@ -36,7 +38,7 @@ mixin _$AppStore on AppStoreBase, Store {
   @override
   String toString() {
     return '''
-appVersion: ${appVersion}
+
     ''';
   }
 }

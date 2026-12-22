@@ -29,7 +29,7 @@ void showShareDialog(BuildContext context, File logFile) {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               TextButton(
-                child: Text('Cancel',
+                child: Text(cancelButtonText,
                     style: TextStyle(
                         fontSize: 16, color: Theme.of(context).primaryColor)),
                 onPressed: () {
@@ -42,7 +42,7 @@ void showShareDialog(BuildContext context, File logFile) {
                 color: Theme.of(context).primaryColor,
               ),
               TextButton(
-                child: Text('Share',
+                child: Text(shareText,
                     style: TextStyle(
                         fontSize: 16, color: Theme.of(context).primaryColor)),
                 onPressed: () {

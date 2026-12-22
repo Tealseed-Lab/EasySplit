@@ -10,7 +10,7 @@ Future<T?> showRoundedCornerBottomSheet<T>(
 }) async {
   return await showModalBottomSheet(
     context: context,
-    barrierColor: Colors.black.withOpacity(0.2),
+    barrierColor: Colors.black.withValues(alpha: 0.2),
     backgroundColor: Colors.transparent,
     enableDrag: false,
     isScrollControlled: true,

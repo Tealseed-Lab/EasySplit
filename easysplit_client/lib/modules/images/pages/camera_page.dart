@@ -4,13 +4,14 @@ import 'package:app_settings/app_settings.dart';
 import 'package:camera/camera.dart';
 import 'package:easysplit_flutter/common/services/log_service.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_pages.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/navigation_button.dart';
 import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/images/stores/camera_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
 
 class CameraPage extends StatefulWidget {
   const CameraPage({super.key});
@@ -44,8 +45,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     if (mounted) {
       LogService.i(
           "Navigating to /transition with image path: ${file.path}, fromPage: camera");
-      context.go('/transition',
-          extra: {'imagePath': file.path, 'fromPage': 'camera'});
+      RouteUtils.toScan(context, imagePath: file.path, from: RoutePage.camera);
     }
   }
 
@@ -60,7 +60,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
         LogService.e("Error taking picture: picture is null");
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Error taking picture')),
+            const SnackBar(content: Text(takePictureErrorMessage)),
           );
         }
       }
@@ -163,8 +163,9 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
           ),
           Container(
             padding: const EdgeInsets.all(16.0),
-            child: const NavigationButton(
-              pageName: 'home',
+            child: NavigationButton(
+              onNavigate: () => RouteUtils.toHome(context),
+              handlesSystemBack: true,
               backgroundColor: Colors.transparent,
             ),
           ),
@@ -206,12 +207,12 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                 alignment: Alignment.center,
                 children: [
                   SvgPicture.asset(
-                    'assets/svg/ellipse2.svg',
+                    Assets.ellipse2,
                     width: 94,
                     height: 94,
                   ),
                   SvgPicture.asset(
-                    'assets/svg/ellipse1.svg',
+                    Assets.ellipse1,
                     width: 74,
                     height: 74,
                   ),

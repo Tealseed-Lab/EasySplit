@@ -1,3 +1,4 @@
+import 'package:easysplit_flutter/common/utils/constants/constants.dart';
 import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/friends/stores/friend_store.dart';
 import 'package:flutter/material.dart';
@@ -26,7 +27,7 @@ class Pax extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               SvgPicture.asset(
-                'assets/svg/users.svg',
+                Assets.users,
                 width: 20,
                 height: 20,
               ),

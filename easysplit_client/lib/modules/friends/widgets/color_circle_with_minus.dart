@@ -1,4 +1,5 @@
 import 'package:easysplit_flutter/common/models/friends/friend.dart';
+import 'package:easysplit_flutter/common/theme/app_colors.dart';
 import 'package:flutter/material.dart';
 
 import 'color_circle.dart';
@@ -36,7 +37,7 @@ class ColorCircleWithMinus extends StatelessWidget {
                 width: 16,
                 height: 16,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFDEDEDE),
+                  color: AppColors.removeBadge,
                   shape: BoxShape.circle,
                 ),
                 child: const Center(

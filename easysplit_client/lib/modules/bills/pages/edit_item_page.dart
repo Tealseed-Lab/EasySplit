@@ -1,23 +1,21 @@
+import 'package:easysplit_flutter/common/models/receipt/receipt_item.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/circular_icon_button.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/navigation_button.dart';
 import 'package:easysplit_flutter/common/widgets/forms/form_widget.dart';
+import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/receipt_store.dart';
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 class EditItemPage extends StatefulWidget {
-  final Map<String, dynamic> item;
+  final ReceiptItem item;
   final int index;
-  final ReceiptStore receiptStore;
-  final double? scrollPosition;
 
   const EditItemPage({
     super.key,
     required this.item,
     required this.index,
-    required this.receiptStore,
-    this.scrollPosition,
   });
 
   @override
@@ -27,15 +25,15 @@ class EditItemPage extends StatefulWidget {
 }
 
 class _EditItemPageState extends State<EditItemPage> {
+  final ReceiptStore _receiptStore = locator<ReceiptStore>();
   late TextEditingController nameController;
   late TextEditingController priceController;
 
   @override
   void initState() {
     super.initState();
-    nameController = TextEditingController(text: widget.item['name']);
-    priceController =
-        TextEditingController(text: widget.item['price'].toString());
+    nameController = TextEditingController(text: widget.item.name);
+    priceController = TextEditingController(text: widget.item.price.toString());
   }
 
   @override
@@ -46,23 +44,19 @@ class _EditItemPageState extends State<EditItemPage> {
   }
 
   void _save() {
-    final updatedItem = {
-      'key': widget.item['key'],
-      'name': nameController.text,
-      'price': double.parse(priceController.text),
-    };
-    widget.receiptStore.updateItem(widget.index, updatedItem);
-    context.go('/bill', extra: {'scrollPosition': widget.scrollPosition});
+    final updatedItem = widget.item.copyWith(
+      name: nameController.text,
+      price: double.parse(priceController.text),
+    );
+    _receiptStore.updateItem(widget.index, updatedItem);
+    RouteUtils.pop(context);
   }
 
   void _delete() {
-    final updatedItem = {
-      'key': widget.item['key'],
-      'name': widget.item['name'],
-      'price': 0.0,
-    };
-    widget.receiptStore.updateItem(widget.index, updatedItem);
-    context.go('/bill', extra: {'scrollPosition': widget.scrollPosition});
+    // Deleted items stay with price 0 (see ReceiptItem.isRemoved).
+    final updatedItem = widget.item.copyWith(price: 0.0);
+    _receiptStore.updateItem(widget.index, updatedItem);
+    RouteUtils.pop(context);
   }
 
   @override
@@ -78,9 +72,8 @@ class _EditItemPageState extends State<EditItemPage> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 NavigationButton(
-                    pageName: 'bill',
-                    svgIconPath: 'assets/svg/close.svg',
-                    extra: {'scrollPosition': widget.scrollPosition}),
+                    onNavigate: () => RouteUtils.pop(context),
+                    svgIconPath: Assets.close),
                 Container(
                   padding: const EdgeInsets.only(top: 24),
                   child: IconButton(
@@ -88,7 +81,7 @@ class _EditItemPageState extends State<EditItemPage> {
                     icon: const CircularIconButton(
                       iconSize: 24,
                       backgroundSize: 48,
-                      svgIconPath: 'assets/svg/delete.svg',
+                      svgIconPath: Assets.delete,
                     ),
                     onPressed: _delete,
                   ),
@@ -100,7 +93,7 @@ class _EditItemPageState extends State<EditItemPage> {
                 nameController: nameController,
                 amountController: priceController,
                 nameLabel: itemNamePlaceholder,
-                amountLabel: 'Price',
+                amountLabel: priceLabelText,
                 onSave: _save,
               ),
             ),

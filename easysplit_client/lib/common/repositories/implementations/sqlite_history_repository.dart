@@ -42,6 +42,7 @@ class SqliteHistoryRepository implements HistoryRepository {
     }
     final res = await db.query(
       HistoryTable.tableName,
+      where: '${HistoryTable.columnDeletedAt} IS NULL',
       orderBy: '${HistoryTable.columnCreatedAt} DESC',
       limit: 1,
     );

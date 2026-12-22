@@ -1,9 +1,10 @@
+import 'package:easysplit_flutter/common/stores/guide_store.dart';
+import 'package:easysplit_flutter/common/theme/app_colors.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/di/locator.dart';
-import 'package:easysplit_flutter/modules/sample/pages/sample_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:easysplit_flutter/common/stores/guide_store.dart';
 
 class SampleHelpCard extends StatelessWidget {
   const SampleHelpCard({super.key});
@@ -13,8 +14,7 @@ class SampleHelpCard extends StatelessWidget {
     final guideStore = locator<GuideStore>();
     return GestureDetector(
       onTap: () {
-        Navigator.push(context,
-            MaterialPageRoute(builder: (context) => const SamplePage()));
+        RouteUtils.openSample(context);
       },
       child: Container(
         width: double.infinity,
@@ -32,7 +32,7 @@ class SampleHelpCard extends StatelessWidget {
                 const Text(
                   helpCardTitle,
                   style: TextStyle(
-                    color: Color(0xFF0DAADC),
+                    color: AppColors.accent,
                     fontWeight: FontWeight.w600,
                     fontSize: 16,
                     height: 1.5,
@@ -43,7 +43,7 @@ class SampleHelpCard extends StatelessWidget {
                     guideStore.dismissSampleHelp();
                   },
                   child: SvgPicture.asset(
-                    'assets/svg/help_dismiss.svg',
+                    Assets.helpDismiss,
                     width: 20,
                     height: 20,
                   ),
@@ -56,7 +56,7 @@ class SampleHelpCard extends StatelessWidget {
                 text: helpCardDesc1,
                 style: TextStyle(
                   fontFamily: 'Poppins',
-                  color: Color(0xFF0DAADC),
+                  color: AppColors.accent,
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                   height: 1.375,

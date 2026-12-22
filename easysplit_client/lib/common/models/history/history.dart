@@ -67,5 +67,8 @@ class History {
   static Uint8List _uint8ListFromJson(List<int> json) =>
       Uint8List.fromList(json);
 
-  static List<int> _uint8ListToJson(Uint8List object) => object.toList();
+  // Keep the Uint8List: sqflite stores it as a BLOB, while a plain
+  // List<int> triggers its "Invalid argument" warning (and will throw in a
+  // future version). It is still a List<int>, so the JSON shape is unchanged.
+  static List<int> _uint8ListToJson(Uint8List object) => object;
 }

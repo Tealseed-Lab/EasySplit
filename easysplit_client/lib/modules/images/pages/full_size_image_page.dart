@@ -1,50 +1,38 @@
-import 'dart:io';
-
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:dio/dio.dart';
+import 'package:easysplit_flutter/common/services/bill_export_service.dart';
 import 'package:easysplit_flutter/common/services/log_service.dart';
+import 'package:easysplit_flutter/common/utils/constants/constants.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/circular_icon_button.dart';
 import 'package:easysplit_flutter/di/locator.dart';
 import 'package:easysplit_flutter/modules/bills/stores/receipt_store.dart';
+import 'package:easysplit_flutter/modules/bills/widgets/image_saved_overlay.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_mobx/flutter_mobx.dart';
-import 'package:flutter_svg/flutter_svg.dart';
-import 'package:go_router/go_router.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:photo_manager/photo_manager.dart';
+import 'package:http/http.dart' as http;
 
 class FullSizeImagePage extends StatelessWidget {
   final String imageUrl;
-  final ReceiptStore receiptStore = locator<ReceiptStore>();
 
-  FullSizeImagePage({super.key, required this.imageUrl});
+  const FullSizeImagePage({super.key, required this.imageUrl});
+
+  ReceiptStore get receiptStore => locator<ReceiptStore>();
 
   Future<void> _downloadAndSaveImage() async {
     try {
-      // Request permissions
-      await PhotoManager.requestPermissionExtend();
-
-      // Get the directory to save the image
-      final directory = await getTemporaryDirectory();
-      final imagePath = '${directory.path}/receipt_image.jpeg';
-
-      // Download the image
-      final response = await Dio().get(
-        imageUrl,
-        options: Options(responseType: ResponseType.bytes),
-      );
-
-      // Save the image to the temporary directory
-      final imageFile = File(imagePath);
-      await imageFile.writeAsBytes(response.data);
-
-      // Save the image to the gallery
-      final AssetEntity? assetEntity =
-          await PhotoManager.editor.saveImageWithPath(
-        imagePath,
+      final saved = await locator<BillExportService>().saveToGallery(
+        fileName: 'receipt_image.jpeg',
         title: 'receipt_image',
+        image: () async {
+          final response = await http.get(Uri.parse(imageUrl));
+          if (response.statusCode < 200 || response.statusCode >= 300) {
+            throw http.ClientException(
+                'Download failed: ${response.statusCode}',
+                response.request?.url);
+          }
+          return response.bodyBytes;
+        },
       );
-      if (assetEntity != null) {
+      if (saved) {
         receiptStore.showImageSaved();
         LogService.i('Receipt image saved to gallery');
       } else {
@@ -84,10 +72,10 @@ class FullSizeImagePage extends StatelessWidget {
                   icon: const CircularIconButton(
                     iconSize: 24,
                     backgroundSize: 48,
-                    svgIconPath: 'assets/svg/arrow-left.svg',
+                    svgIconPath: Assets.arrowLeft,
                   ),
                   onPressed: () {
-                    context.pop();
+                    RouteUtils.pop(context);
                   },
                 ),
                 IconButton(
@@ -95,7 +83,7 @@ class FullSizeImagePage extends StatelessWidget {
                   icon: const CircularIconButton(
                     iconSize: 24,
                     backgroundSize: 48,
-                    svgIconPath: 'assets/svg/download.svg',
+                    svgIconPath: Assets.download,
                   ),
                   onPressed: () {
                     _downloadAndSaveImage();
@@ -104,23 +92,7 @@ class FullSizeImagePage extends StatelessWidget {
               ],
             ),
           ),
-          Observer(
-            builder: (context) {
-              if (receiptStore.isImageSavedVisible) {
-                return Positioned(
-                  bottom: 60,
-                  left: MediaQuery.of(context).size.width / 2 - 102.5,
-                  child: SvgPicture.asset(
-                    'assets/svg/image_saved.svg',
-                    width: 210,
-                    height: 85,
-                    fit: BoxFit.cover,
-                  ),
-                );
-              }
-              return Container();
-            },
-          ),
+          const ImageSavedOverlay(),
         ]),
       ),
     );

@@ -1,15 +1,12 @@
-import 'dart:convert';
-
 import 'package:easysplit_flutter/common/stores/app_store.dart';
+import 'package:easysplit_flutter/common/theme/app_colors.dart';
 import 'package:easysplit_flutter/common/utils/constants/constants.dart';
-import 'package:easysplit_flutter/common/utils/env/env.dart';
+import 'package:easysplit_flutter/common/utils/route/route_utils.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/navigation_button.dart';
 import 'package:easysplit_flutter/di/locator.dart';
-import 'package:easysplit_flutter/modules/settings/pages/webview_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_mobx/flutter_mobx.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:easysplit_flutter/modules/sample/pages/sample_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -31,12 +28,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    const String aboutURL = 'https://easysplit.app/';
-    const String faqURL = 'https://tealseed.com/easysplit-faq/';
-    const String feedbackURL = 'https://web.easyday.app/feedback';
-    const String privacyPolicyURL = 'https://easysplit.app/privacy/';
-    const String termsOfServiceURL = 'https://easysplit.app/terms/';
-
     return Scaffold(
       body: Container(
         width: double.infinity,
@@ -50,10 +41,11 @@ class _SettingsPageState extends State<SettingsPage> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: NavigationButton(
-                  pageName: 'home',
-                  svgIconPath: 'assets/svg/arrow-left.svg',
+                  onNavigate: () => RouteUtils.toHome(context),
+                  handlesSystemBack: true,
+                  svgIconPath: Assets.arrowLeft,
                   backgroundColor: Theme.of(context).colorScheme.surface,
-                  iconBackgroundColor: Theme.of(context).colorScheme.shadow,
+                  iconBackgroundColor: AppColors.buttonGrey,
                 ),
               ),
               const SizedBox(height: 54),
@@ -61,7 +53,7 @@ class _SettingsPageState extends State<SettingsPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 16.0),
                 child: Center(
                   child: SvgPicture.asset(
-                    'assets/svg/icon_name.svg',
+                    Assets.iconName,
                     width: 207,
                     height: 132,
                   ),
@@ -75,14 +67,11 @@ class _SettingsPageState extends State<SettingsPage> {
                     borderRadius: BorderRadius.circular(12),
                     child: GestureDetector(
                       onTap: () {
-                        Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (context) => const SamplePage()));
+                        RouteUtils.openSample(context);
                       },
                       child: Container(
                         width: double.infinity,
-                        color: const Color.fromRGBO(245, 245, 245, 1),
+                        color: AppColors.cardGrey,
                         padding: const EdgeInsets.all(16.0),
                         child: const Text(
                           trySampleProcessTitle,
@@ -103,150 +92,38 @@ class _SettingsPageState extends State<SettingsPage> {
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      color: const Color.fromRGBO(245, 245, 245, 1),
+                      color: AppColors.cardGrey,
                       child: Column(
                         children: [
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const WebViewPage(
-                                    url: aboutURL,
-                                  ),
-                                ),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(16.0),
-                              alignment: Alignment.centerLeft,
-                              child: const Text(
-                                aboutEasySplitTitle,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ),
+                          _SettingsTile(
+                            title: aboutEasySplitTitle,
+                            onTap: () =>
+                                RouteUtils.openWebView(context, url: aboutUrl),
                           ),
-                          const Divider(
-                            color: Color.fromRGBO(60, 60, 67, 0.1),
-                            height: 1,
-                            indent: 16,
-                            endIndent: 16,
+                          _divider,
+                          _SettingsTile(
+                            title: easySplitFAQTitle,
+                            onTap: () => RouteUtils.openWebView(context,
+                                url: faqUrl, headerColor: AppColors.faqHeader),
                           ),
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const WebViewPage(
-                                      url: faqURL,
-                                      headerColor:
-                                          Color.fromRGBO(249, 249, 249, 1)),
-                                ),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(16.0),
-                              alignment: Alignment.centerLeft,
-                              child: const Text(
-                                easySplitFAQTitle,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ),
+                          _divider,
+                          _SettingsTile(
+                            title: feedbackTitle,
+                            onTap: () => RouteUtils.openWebView(context,
+                                url: feedbackUrl,
+                                headerColor: AppColors.cardGrey),
                           ),
-                          const Divider(
-                            color: Color.fromRGBO(60, 60, 67, 0.1),
-                            height: 1,
-                            indent: 16,
-                            endIndent: 16,
+                          _divider,
+                          _SettingsTile(
+                            title: privacyPolicyTitle,
+                            onTap: () => RouteUtils.openWebView(context,
+                                url: privacyPolicyUrl),
                           ),
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const WebViewPage(
-                                    url: feedbackURL,
-                                    headerColor:
-                                        Color.fromRGBO(245, 245, 245, 1),
-                                  ),
-                                ),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(16.0),
-                              alignment: Alignment.centerLeft,
-                              child: const Text(
-                                feedbackTitle,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const Divider(
-                            color: Color.fromRGBO(60, 60, 67, 0.1),
-                            height: 1,
-                            indent: 16,
-                            endIndent: 16,
-                          ),
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const WebViewPage(
-                                    url: privacyPolicyURL,
-                                  ),
-                                ),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(16.0),
-                              alignment: Alignment.centerLeft,
-                              child: const Text(
-                                privacyPolicyTitle,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                          ),
-                          const Divider(
-                            color: Color.fromRGBO(60, 60, 67, 0.1),
-                            height: 1,
-                            indent: 16,
-                            endIndent: 16,
-                          ),
-                          InkWell(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => const WebViewPage(
-                                    url: termsOfServiceURL,
-                                  ),
-                                ),
-                              );
-                            },
-                            child: Container(
-                              padding: const EdgeInsets.all(16.0),
-                              alignment: Alignment.centerLeft,
-                              child: const Text(
-                                termsOfServiceTitle,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w400,
-                                ),
-                              ),
-                            ),
+                          _divider,
+                          _SettingsTile(
+                            title: termsOfServiceTitle,
+                            onTap: () => RouteUtils.openWebView(context,
+                                url: termsOfServiceUrl),
                           ),
                         ],
                       ),
@@ -265,7 +142,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           'V${_appStore.appVersion}',
                           style: const TextStyle(
                             fontSize: 12,
-                            color: Color.fromRGBO(60, 60, 67, 0.6),
+                            color: AppColors.labelSecondary,
                             fontWeight: FontWeight.w400,
                           ),
                         ),
@@ -276,6 +153,39 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+const _divider = Divider(
+  color: AppColors.separator,
+  height: 1,
+  indent: 16,
+  endIndent: 16,
+);
+
+/// A row of the links card.
+class _SettingsTile extends StatelessWidget {
+  const _SettingsTile({required this.title, required this.onTap});
+
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16.0),
+        alignment: Alignment.centerLeft,
+        child: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w400,
           ),
         ),
       ),

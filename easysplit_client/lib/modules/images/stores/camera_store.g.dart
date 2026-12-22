@@ -9,118 +9,132 @@ part of 'camera_store.dart';
 // ignore_for_file: non_constant_identifier_names, unnecessary_brace_in_string_interps, unnecessary_lambdas, prefer_expression_function_bodies, lines_longer_than_80_chars, avoid_as, avoid_annotating_with_dynamic, no_leading_underscores_for_local_identifiers
 
 mixin _$CameraStore on CameraStoreBase, Store {
-  late final _$camerasAtom =
-      Atom(name: 'CameraStoreBase.cameras', context: context);
+  late final _$_camerasAtom =
+      Atom(name: 'CameraStoreBase._cameras', context: context);
 
-  @override
   List<CameraDescription> get cameras {
-    _$camerasAtom.reportRead();
-    return super.cameras;
+    _$_camerasAtom.reportRead();
+    return super._cameras;
   }
 
   @override
-  set cameras(List<CameraDescription> value) {
-    _$camerasAtom.reportWrite(value, super.cameras, () {
-      super.cameras = value;
+  List<CameraDescription> get _cameras => cameras;
+
+  @override
+  set _cameras(List<CameraDescription> value) {
+    _$_camerasAtom.reportWrite(value, super._cameras, () {
+      super._cameras = value;
     });
   }
 
-  late final _$controllerAtom =
-      Atom(name: 'CameraStoreBase.controller', context: context);
+  late final _$_controllerAtom =
+      Atom(name: 'CameraStoreBase._controller', context: context);
 
-  @override
   CameraController? get controller {
-    _$controllerAtom.reportRead();
-    return super.controller;
+    _$_controllerAtom.reportRead();
+    return super._controller;
   }
 
   @override
-  set controller(CameraController? value) {
-    _$controllerAtom.reportWrite(value, super.controller, () {
-      super.controller = value;
+  CameraController? get _controller => controller;
+
+  @override
+  set _controller(CameraController? value) {
+    _$_controllerAtom.reportWrite(value, super._controller, () {
+      super._controller = value;
     });
   }
 
-  late final _$isCameraAvailableAtom =
-      Atom(name: 'CameraStoreBase.isCameraAvailable', context: context);
+  late final _$_isCameraAvailableAtom =
+      Atom(name: 'CameraStoreBase._isCameraAvailable', context: context);
 
-  @override
   bool get isCameraAvailable {
-    _$isCameraAvailableAtom.reportRead();
-    return super.isCameraAvailable;
+    _$_isCameraAvailableAtom.reportRead();
+    return super._isCameraAvailable;
   }
 
   @override
-  set isCameraAvailable(bool value) {
-    _$isCameraAvailableAtom.reportWrite(value, super.isCameraAvailable, () {
-      super.isCameraAvailable = value;
+  bool get _isCameraAvailable => isCameraAvailable;
+
+  @override
+  set _isCameraAvailable(bool value) {
+    _$_isCameraAvailableAtom.reportWrite(value, super._isCameraAvailable, () {
+      super._isCameraAvailable = value;
     });
   }
 
-  late final _$isCheckingPermissionsAtom =
-      Atom(name: 'CameraStoreBase.isCheckingPermissions', context: context);
+  late final _$_isCheckingPermissionsAtom =
+      Atom(name: 'CameraStoreBase._isCheckingPermissions', context: context);
 
-  @override
   bool get isCheckingPermissions {
-    _$isCheckingPermissionsAtom.reportRead();
-    return super.isCheckingPermissions;
+    _$_isCheckingPermissionsAtom.reportRead();
+    return super._isCheckingPermissions;
   }
 
   @override
-  set isCheckingPermissions(bool value) {
-    _$isCheckingPermissionsAtom.reportWrite(value, super.isCheckingPermissions,
-        () {
-      super.isCheckingPermissions = value;
+  bool get _isCheckingPermissions => isCheckingPermissions;
+
+  @override
+  set _isCheckingPermissions(bool value) {
+    _$_isCheckingPermissionsAtom
+        .reportWrite(value, super._isCheckingPermissions, () {
+      super._isCheckingPermissions = value;
     });
   }
 
-  late final _$isControllerDisposedAtom =
-      Atom(name: 'CameraStoreBase.isControllerDisposed', context: context);
+  late final _$_isControllerDisposedAtom =
+      Atom(name: 'CameraStoreBase._isControllerDisposed', context: context);
 
-  @override
   bool get isControllerDisposed {
-    _$isControllerDisposedAtom.reportRead();
-    return super.isControllerDisposed;
+    _$_isControllerDisposedAtom.reportRead();
+    return super._isControllerDisposed;
   }
 
   @override
-  set isControllerDisposed(bool value) {
-    _$isControllerDisposedAtom.reportWrite(value, super.isControllerDisposed,
+  bool get _isControllerDisposed => isControllerDisposed;
+
+  @override
+  set _isControllerDisposed(bool value) {
+    _$_isControllerDisposedAtom.reportWrite(value, super._isControllerDisposed,
         () {
-      super.isControllerDisposed = value;
+      super._isControllerDisposed = value;
     });
   }
 
-  late final _$isPermissionDeniedAtom =
-      Atom(name: 'CameraStoreBase.isPermissionDenied', context: context);
+  late final _$_isPermissionDeniedAtom =
+      Atom(name: 'CameraStoreBase._isPermissionDenied', context: context);
 
-  @override
   bool get isPermissionDenied {
-    _$isPermissionDeniedAtom.reportRead();
-    return super.isPermissionDenied;
+    _$_isPermissionDeniedAtom.reportRead();
+    return super._isPermissionDenied;
   }
 
   @override
-  set isPermissionDenied(bool value) {
-    _$isPermissionDeniedAtom.reportWrite(value, super.isPermissionDenied, () {
-      super.isPermissionDenied = value;
+  bool get _isPermissionDenied => isPermissionDenied;
+
+  @override
+  set _isPermissionDenied(bool value) {
+    _$_isPermissionDeniedAtom.reportWrite(value, super._isPermissionDenied, () {
+      super._isPermissionDenied = value;
     });
   }
 
-  late final _$firstTimeInitializedAtom =
-      Atom(name: 'CameraStoreBase.firstTimeInitialized', context: context);
+  late final _$_firstTimeInitializedAtom =
+      Atom(name: 'CameraStoreBase._firstTimeInitialized', context: context);
 
-  @override
   bool get firstTimeInitialized {
-    _$firstTimeInitializedAtom.reportRead();
-    return super.firstTimeInitialized;
+    _$_firstTimeInitializedAtom.reportRead();
+    return super._firstTimeInitialized;
   }
 
   @override
-  set firstTimeInitialized(bool value) {
-    _$firstTimeInitializedAtom.reportWrite(value, super.firstTimeInitialized,
+  bool get _firstTimeInitialized => firstTimeInitialized;
+
+  @override
+  set _firstTimeInitialized(bool value) {
+    _$_firstTimeInitializedAtom.reportWrite(value, super._firstTimeInitialized,
         () {
-      super.firstTimeInitialized = value;
+      super._firstTimeInitialized = value;
     });
   }
 
@@ -161,13 +175,7 @@ mixin _$CameraStore on CameraStoreBase, Store {
   @override
   String toString() {
     return '''
-cameras: ${cameras},
-controller: ${controller},
-isCameraAvailable: ${isCameraAvailable},
-isCheckingPermissions: ${isCheckingPermissions},
-isControllerDisposed: ${isControllerDisposed},
-isPermissionDenied: ${isPermissionDenied},
-firstTimeInitialized: ${firstTimeInitialized}
+
     ''';
   }
 }

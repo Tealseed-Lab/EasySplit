@@ -17,23 +17,23 @@ abstract class HistoryStoreBase with Store {
 
   HistoryStoreBase(this._historyRepository);
 
-  @observable
-  ObservableList<History> histories = ObservableList<History>();
+  @readonly
+  ObservableList<History> _histories = ObservableList<History>();
 
-  @observable
-  History? lastHistory;
+  @readonly
+  History? _lastHistory;
 
   @action
   Future<void> loadHistories() async {
     final historyList = await _historyRepository.getHistory();
     LogService.i('Loaded ${historyList.length} histories');
-    histories = ObservableList.of(historyList);
+    _histories = ObservableList.of(historyList);
   }
 
   @action
   Future<void> loadLastHistory() async {
-    lastHistory = await _historyRepository.getLastHistory();
-    lastHistory ??= await loadSampleHistory();
+    _lastHistory = await _historyRepository.getLastHistory();
+    _lastHistory ??= await loadSampleHistory();
   }
 
   @action

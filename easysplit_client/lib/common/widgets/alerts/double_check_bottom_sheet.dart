@@ -1,3 +1,4 @@
+import 'package:easysplit_flutter/common/utils/constants/constants.dart';
 import 'package:easysplit_flutter/common/widgets/alerts/rounded_corner_bottom_sheet.dart';
 import 'package:easysplit_flutter/common/widgets/buttons/app_button.dart';
 import 'package:flutter/material.dart';
@@ -150,7 +151,7 @@ class DoubleCheckBottomSheet extends StatelessWidget {
                               child: Container(
                                 alignment: Alignment.center,
                                 child: Text(
-                                  cancelText ?? 'Cancel',
+                                  cancelText ?? cancelButtonText,
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w400,
@@ -174,7 +175,7 @@ class DoubleCheckBottomSheet extends StatelessWidget {
                               child: Container(
                                 alignment: Alignment.center,
                                 child: Text(
-                                  cancelText ?? 'Cancel',
+                                  cancelText ?? cancelButtonText,
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w400,

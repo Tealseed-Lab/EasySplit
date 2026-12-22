@@ -9,35 +9,39 @@ part of 'history_store.dart';
 // ignore_for_file: non_constant_identifier_names, unnecessary_brace_in_string_interps, unnecessary_lambdas, prefer_expression_function_bodies, lines_longer_than_80_chars, avoid_as, avoid_annotating_with_dynamic, no_leading_underscores_for_local_identifiers
 
 mixin _$HistoryStore on HistoryStoreBase, Store {
-  late final _$historiesAtom =
-      Atom(name: 'HistoryStoreBase.histories', context: context);
+  late final _$_historiesAtom =
+      Atom(name: 'HistoryStoreBase._histories', context: context);
 
-  @override
   ObservableList<History> get histories {
-    _$historiesAtom.reportRead();
-    return super.histories;
+    _$_historiesAtom.reportRead();
+    return super._histories;
   }
 
   @override
-  set histories(ObservableList<History> value) {
-    _$historiesAtom.reportWrite(value, super.histories, () {
-      super.histories = value;
+  ObservableList<History> get _histories => histories;
+
+  @override
+  set _histories(ObservableList<History> value) {
+    _$_historiesAtom.reportWrite(value, super._histories, () {
+      super._histories = value;
     });
   }
 
-  late final _$lastHistoryAtom =
-      Atom(name: 'HistoryStoreBase.lastHistory', context: context);
+  late final _$_lastHistoryAtom =
+      Atom(name: 'HistoryStoreBase._lastHistory', context: context);
 
-  @override
   History? get lastHistory {
-    _$lastHistoryAtom.reportRead();
-    return super.lastHistory;
+    _$_lastHistoryAtom.reportRead();
+    return super._lastHistory;
   }
 
   @override
-  set lastHistory(History? value) {
-    _$lastHistoryAtom.reportWrite(value, super.lastHistory, () {
-      super.lastHistory = value;
+  History? get _lastHistory => lastHistory;
+
+  @override
+  set _lastHistory(History? value) {
+    _$_lastHistoryAtom.reportWrite(value, super._lastHistory, () {
+      super._lastHistory = value;
     });
   }
 
@@ -90,8 +94,7 @@ mixin _$HistoryStore on HistoryStoreBase, Store {
   @override
   String toString() {
     return '''
-histories: ${histories},
-lastHistory: ${lastHistory}
+
     ''';
   }
 }
