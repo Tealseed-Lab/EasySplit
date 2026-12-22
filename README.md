@@ -205,6 +205,6 @@ easysplit_client
 ## Feedback and Contributions
 If you have any questions, suggestions, or want to report a bug, please feel free to file an issue. Developers interested in contributing are encouraged to open pull requests. Read [AGENTS.md](AGENTS.md) first: it describes the conventions for both the client and the server, for people and coding agents alike.
 
-You're also welcomed to contact me at jiatong@tealseed.com! 
+You're also welcome to contact us at support+easysplit@tealseed.com! 
 
 Thank you for exploring EasySplit!
